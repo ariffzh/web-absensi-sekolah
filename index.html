@@ -210,6 +210,11 @@
           <i class="fa-solid fa-chart-column"></i>
           <span>Rekap &amp; Laporan</span>
         </button>
+        <a href="nilai.html"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/80">
+          <i class="fa-solid fa-graduation-cap text-amber-700"></i>
+          <span>Rekap Nilai</span>
+        </a>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -277,11 +282,11 @@
               <i class="fa-solid fa-qrcode text-base"></i>
               <span>Mulai Absensi QR</span>
             </button>
-            <button type="button" onclick="switchTab('rekap')"
+            <a href="nilai.html"
               class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
-              <i class="fa-solid fa-chart-pie"></i>
-              <span>Lihat Rekap</span>
-            </button>
+              <i class="fa-solid fa-graduation-cap text-amber-300"></i>
+              <span>Rekap Nilai</span>
+            </a>
           </div>
         </div>
       </div>
@@ -380,16 +385,16 @@
               <p class="text-xs text-slate-500 mt-1 leading-relaxed">Filter laporan harian per kelas/kategori, ekspor CSV, dan atur koordinat GPS serta koneksi Sheets.</p>
             </button>
 
-            <button type="button" onclick="showAlertModal('Modul Rekap Nilai Kelas', 'Modul Dashboard Rekap Nilai Kelas (Kelas 1–6) sedang disiapkan sebagai tahap pengembangan berikutnya dan akan terhubung ke Spreadsheet masing-masing kelas.')"
+            <button type="button" onclick="window.location.href='nilai.html'"
               class="surface-card rounded-3xl p-5 text-left hover:border-amber-400 hover:shadow-md transition group bg-gradient-to-br from-white to-amber-50/40">
               <div class="flex items-center justify-between mb-3">
                 <div class="w-12 h-12 rounded-2xl bg-slate-800 text-amber-300 flex items-center justify-center shadow-xs group-hover:scale-105 transition">
                   <i class="fa-solid fa-graduation-cap text-xl"></i>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">Rencana Lanjutan</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">Aktif</span>
               </div>
               <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Dashboard Rekap Nilai Kelas</h4>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pengelolaan nilai harian, STS, SAS, dan leger murid Kelas 1–6 terintegrasi Google Sheets.</p>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pengelolaan nilai harian dinamis, STS, SAS, dan leger murid Kelas 1–6 terintegrasi Google Sheets.</p>
             </button>
           </div>
         </div>
