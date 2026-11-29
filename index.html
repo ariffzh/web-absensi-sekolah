@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Presensi QR Terpadu — MIS Abu Bakar Ash-Shiddiq</title>
+  <title>Sistem Terpadu — MIS Abu Bakar Ash-Shiddiq</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -85,7 +85,7 @@
           <i id="login-school-icon" class="fa-solid fa-mosque text-2xl"></i>
         </div>
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-widest text-emerald-800">
-          Presensi QR Terpadu
+          Portal Digital Madrasah
         </span>
         <h1 class="text-xl font-extrabold text-slate-900 mt-2">MIS Abu Bakar Ash-Shiddiq</h1>
         <p class="text-xs text-slate-500 mt-1">Masuk menggunakan akun Admin atau Petugas Kelas</p>
@@ -116,7 +116,7 @@
         <button id="btn-login-submit" type="submit"
           class="w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-right-to-bracket"></i>
-          <span>Masuk ke Sistem</span>
+          <span>Masuk ke Dashboard</span>
         </button>
       </form>
     </div>
@@ -126,10 +126,11 @@
   <header class="islamic-pattern text-white border-b-4 border-amber-400 shadow-lg no-print">
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
       <div class="flex items-center gap-3.5">
-        <div class="w-13 h-13 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-md flex-shrink-0 overflow-hidden ring-2 ring-amber-300/60">
+        <button type="button" onclick="switchTab('dashboard')" title="Kembali ke Dashboard"
+          class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-md flex-shrink-0 overflow-hidden ring-2 ring-amber-300/60 hover:scale-[1.02] transition">
           <img id="header-school-photo" src="" alt="Foto Profil Madrasah" class="hidden w-full h-full object-cover" />
           <i id="header-school-icon" class="fa-solid fa-mosque text-xl sm:text-2xl"></i>
-        </div>
+        </button>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">MIS Abu Bakar Ash-Shiddiq</h1>
@@ -188,8 +189,13 @@
   <nav class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30 shadow-xs no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-        <button id="tab-btn-scanner" type="button" onclick="switchTab('scanner')"
+        <button id="tab-btn-dashboard" type="button" onclick="switchTab('dashboard')"
           class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-emerald-700 text-white shadow-sm">
+          <i class="fa-solid fa-house"></i>
+          <span>Dashboard</span>
+        </button>
+        <button id="tab-btn-scanner" type="button" onclick="switchTab('scanner')"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap text-slate-600 hover:bg-emerald-50 hover:text-emerald-800">
           <i class="fa-solid fa-camera"></i>
           <span>Scanner QR</span>
         </button>
@@ -242,8 +248,198 @@
       </button>
     </div>
 
+    <!-- TAB 0: DASHBOARD UTAMA (TAMPILAN AWAL SETELAH LOGIN) -->
+    <section id="view-dashboard" class="space-y-6 animate-scan-result">
+      <!-- Hero Sambutan Madrasah -->
+      <div class="islamic-pattern rounded-3xl p-6 sm:p-7 text-white shadow-lg border border-emerald-800 overflow-hidden">
+        <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="flex items-start sm:items-center gap-4">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-lg flex-shrink-0 overflow-hidden ring-4 ring-white/15">
+              <img id="dash-school-photo" src="" alt="Foto Profil MIS Abu Bakar Ash-Shiddiq" class="hidden w-full h-full object-cover" />
+              <i id="dash-school-icon" class="fa-solid fa-school text-3xl sm:text-4xl"></i>
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-200 text-[11px] font-bold uppercase tracking-wider">
+                Dashboard Utama Madrasah
+              </span>
+              <h2 id="dash-welcome-title" class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+                Selamat Datang di Portal MIS Abu Bakar Ash-Shiddiq
+              </h2>
+              <p class="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-2xl">
+                Pantau kehadiran guru dan murid kelas 1–6 secara langsung, kelola kartu QR, serta akses modul administrasi madrasah dari satu tempat.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            <button type="button" onclick="switchTab('scanner')"
+              class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+              <i class="fa-solid fa-qrcode text-base"></i>
+              <span>Mulai Absensi QR</span>
+            </button>
+            <button type="button" onclick="switchTab('rekap')"
+              class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>Lihat Rekap</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Statistik Hari Ini -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-emerald-700">
+          <div class="flex items-center justify-between text-slate-500">
+            <span class="text-xs font-semibold">Total Guru &amp; Murid</span>
+            <i class="fa-solid fa-users text-emerald-700"></i>
+          </div>
+          <div id="dash-stat-total" class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 mt-1.5">0</div>
+          <div id="dash-stat-breakdown" class="text-[11px] text-slate-500 mt-1">0 Guru • 0 Murid</div>
+        </div>
+
+        <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-teal-600">
+          <div class="flex items-center justify-between text-teal-700">
+            <span class="text-xs font-semibold">Hadir Hari Ini</span>
+            <i class="fa-solid fa-user-check"></i>
+          </div>
+          <div id="dash-stat-hadir" class="text-2xl sm:text-3xl font-extrabold font-mono text-teal-700 mt-1.5">0</div>
+          <div id="dash-stat-persen" class="text-[11px] text-slate-500 mt-1">0% kehadiran hari ini</div>
+        </div>
+
+        <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-emerald-600">
+          <div class="flex items-center justify-between text-emerald-700">
+            <span class="text-xs font-semibold">Tepat Waktu</span>
+            <i class="fa-solid fa-clock"></i>
+          </div>
+          <div id="dash-stat-tepat" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-700 mt-1.5">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Sesuai batas jam masuk</div>
+        </div>
+
+        <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-amber-500">
+          <div class="flex items-center justify-between text-amber-700">
+            <span class="text-xs font-semibold">Terlambat</span>
+            <i class="fa-solid fa-hourglass-half"></i>
+          </div>
+          <div id="dash-stat-terlambat" class="text-2xl sm:text-3xl font-extrabold font-mono text-amber-600 mt-1.5">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Melewati batas jam masuk</div>
+        </div>
+
+        <div class="col-span-2 lg:col-span-1 surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-rose-600">
+          <div class="flex items-center justify-between text-rose-700">
+            <span class="text-xs font-semibold">Belum Absen</span>
+            <i class="fa-solid fa-user-clock"></i>
+          </div>
+          <div id="dash-stat-belum" class="text-2xl sm:text-3xl font-extrabold font-mono text-rose-600 mt-1.5">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Menunggu pemindaian</div>
+        </div>
+      </div>
+
+      <!-- Menu Layanan & Informasi Harian -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Menu Utama Layanan -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Menu Layanan Sistem</h3>
+            <span class="text-xs font-semibold text-slate-500">Pilih menu untuk mulai bekerja</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button type="button" onclick="switchTab('scanner')"
+              class="surface-card rounded-3xl p-5 text-left hover:border-emerald-500 hover:shadow-md transition group">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+                  <i class="fa-solid fa-qrcode text-xl"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-extrabold">Utama</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Presensi QR (Masuk &amp; Pulang)</h4>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Buka pemindai kamera QR Code, cek radius GPS madrasah, atau catat kehadiran via NISN/ID.</p>
+            </button>
+
+            <button type="button" onclick="switchTab('data')"
+              class="surface-card rounded-3xl p-5 text-left hover:border-emerald-500 hover:shadow-md transition group">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+                  <i class="fa-solid fa-id-card text-xl"></i>
+                </div>
+                <span id="dash-card-count-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 text-[11px] font-extrabold font-mono">0 Data</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Data Guru, Murid &amp; Kartu QR</h4>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat daftar guru dan murid kelas 1–6, tambah anggota baru, serta unduh atau cetak kartu QR.</p>
+            </button>
+
+            <button type="button" onclick="switchTab('rekap')"
+              class="surface-card rounded-3xl p-5 text-left hover:border-emerald-500 hover:shadow-md transition group">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+                  <i class="fa-solid fa-file-excel text-xl"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 text-[11px] font-extrabold">Laporan</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Rekap &amp; Laporan Kehadiran</h4>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Filter laporan harian per kelas/kategori, ekspor CSV, dan atur koordinat GPS serta koneksi Sheets.</p>
+            </button>
+
+            <button type="button" onclick="showAlertModal('Modul Rekap Nilai Kelas', 'Modul Dashboard Rekap Nilai Kelas (Kelas 1–6) sedang disiapkan sebagai tahap pengembangan berikutnya dan akan terhubung ke Spreadsheet masing-masing kelas.')"
+              class="surface-card rounded-3xl p-5 text-left hover:border-amber-400 hover:shadow-md transition group bg-gradient-to-br from-white to-amber-50/40">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 rounded-2xl bg-slate-800 text-amber-300 flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+                  <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">Rencana Lanjutan</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Dashboard Rekap Nilai Kelas</h4>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pengelolaan nilai harian, STS, SAS, dan leger murid Kelas 1–6 terintegrasi Google Sheets.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Kehadiran & Aktivitas Terkini -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-base">Progres Kehadiran Hari Ini</h3>
+              <span id="dash-jam-aktif-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800">07:00 / 07:15 WIB</span>
+            </div>
+
+            <div class="space-y-3.5 text-xs">
+              <div>
+                <div class="flex justify-between font-bold mb-1">
+                  <span class="text-slate-700">Guru &amp; Staf</span>
+                  <span id="dash-guru-ratio" class="font-mono text-emerald-800">0 / 0 Hadir</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div id="dash-guru-bar" class="h-full bg-emerald-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between font-bold mb-1">
+                  <span class="text-slate-700">Murid (Kelas 1–6)</span>
+                  <span id="dash-murid-ratio" class="font-mono text-amber-700">0 / 0 Hadir</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div id="dash-murid-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card rounded-3xl p-5 sm:p-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-base">Aktivitas Presensi Terbaru</h3>
+              <button type="button" onclick="switchTab('scanner')" class="text-xs font-bold text-emerald-700 hover:underline">
+                Ke Scanner &rarr;
+              </button>
+            </div>
+            <div id="dash-recent-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: SCANNER QR -->
-    <section id="view-scanner" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section id="view-scanner" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-7 surface-card rounded-3xl p-5 sm:p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
@@ -644,7 +840,7 @@
   <!-- FOOTER -->
   <footer class="bg-white border-t border-slate-200/90 py-4 mt-auto no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-      <p class="font-semibold text-slate-600">&copy; <span id="footer-year"></span> MIS Abu Bakar Ash-Shiddiq — Presensi QR Terpadu</p>
+      <p class="font-semibold text-slate-600">&copy; <span id="footer-year"></span> MIS Abu Bakar Ash-Shiddiq — Sistem Terpadu Madrasah</p>
       <p>Disiplin Waktu, Berakhlak Mulia &amp; Berprestasi</p>
     </div>
   </footer>
@@ -753,10 +949,12 @@
       document.getElementById('batas-jam-guru').addEventListener('change', (e) => {
         localStorage.setItem(STORAGE_KEY_BATAS_GURU, e.target.value || '07:00');
         updateBatasInfoBadges();
+        renderDashboardStats();
       });
       document.getElementById('batas-jam-murid').addEventListener('change', (e) => {
         localStorage.setItem(STORAGE_KEY_BATAS_MURID, e.target.value || '07:15');
         updateBatasInfoBadges();
+        renderDashboardStats();
       });
     });
 
@@ -778,6 +976,7 @@
     function applyRolePermissions() {
       const overlay = document.getElementById('login-overlay');
       const userLabel = document.getElementById('header-user-label');
+      const welcomeTitle = document.getElementById('dash-welcome-title');
       const isAdmin = isCurrentUserAdmin();
 
       if (!currentUser) {
@@ -787,7 +986,9 @@
       }
 
       overlay.classList.add('hidden');
-      if (userLabel) userLabel.textContent = `${currentUser.nama || currentUser.username} (${currentUser.role})`;
+      const displayName = currentUser.nama || currentUser.username;
+      if (userLabel) userLabel.textContent = `${displayName} (${currentUser.role})`;
+      if (welcomeTitle) welcomeTitle.textContent = `Assalamu'alaikum, ${displayName}`;
 
       document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
       const guruCard = document.getElementById('guru-table-card');
@@ -798,6 +999,7 @@
       renderTabelGuru();
       renderTabelMurid();
       renderTabelRekap();
+      renderDashboardStats();
     }
 
     function toggleLoginPasswordVisibility() {
@@ -840,6 +1042,7 @@
         }
         currentUser = user;
         sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
+        switchTab('dashboard');
         applyRolePermissions();
         if (webAppUrl && navigator.onLine) syncFromGoogleSheets(false);
       } catch (err) {
@@ -847,7 +1050,7 @@
         errBox.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk ke Sistem</span>';
+        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk ke Dashboard</span>';
       }
     }
 
@@ -858,7 +1061,7 @@
         sessionStorage.removeItem(STORAGE_KEY_SESSION);
         document.getElementById('login-password').value = '';
         document.getElementById('login-error-box').classList.add('hidden');
-        switchTab('scanner');
+        switchTab('dashboard');
         applyRolePermissions();
       });
     }
@@ -1120,12 +1323,17 @@
     }
 
     function updateBatasInfoBadges() {
-      document.getElementById('info-batas-guru').textContent = document.getElementById('batas-jam-guru').value || '07:00';
-      document.getElementById('info-batas-murid').textContent = document.getElementById('batas-jam-murid').value || '07:15';
+      const bg = document.getElementById('batas-jam-guru').value || '07:00';
+      const bm = document.getElementById('batas-jam-murid').value || '07:15';
+      document.getElementById('info-batas-guru').textContent = bg;
+      document.getElementById('info-batas-murid').textContent = bm;
+      const dashBadge = document.getElementById('dash-jam-aktif-badge');
+      if (dashBadge) dashBadge.textContent = `${bg} / ${bm} WIB`;
     }
 
     function refreshAllUI() {
-      document.getElementById('badge-total-semua').textContent = dataGuru.length + dataMurid.length;
+      const totalSemua = dataGuru.length + dataMurid.length;
+      document.getElementById('badge-total-semua').textContent = totalSemua;
       document.getElementById('badge-subtab-guru').textContent = dataGuru.length;
       document.getElementById('badge-subtab-murid').textContent = dataMurid.length;
       updatePendingQueueBadge();
@@ -1134,16 +1342,69 @@
       renderTabelMurid();
       renderRecentScans();
       renderTabelRekap();
+      renderDashboardStats();
+    }
+
+    function renderDashboardStats() {
+      const today = getTodayDateString();
+      const todayRows = dataAbsensi.filter(r => r.tanggal === today);
+      const totalGuru = dataGuru.length;
+      const totalMurid = dataMurid.length;
+      const totalSemua = totalGuru + totalMurid;
+
+      const hadirCount = todayRows.filter(r => r.jamMasuk && r.jamMasuk !== '-').length;
+      const tepatCount = todayRows.filter(r => r.statusMasuk === 'Tepat Waktu').length;
+      const terlambatCount = todayRows.filter(r => r.statusMasuk === 'Terlambat').length;
+      const belumCount = Math.max(0, totalSemua - hadirCount);
+      const persen = totalSemua > 0 ? Math.round((hadirCount / totalSemua) * 100) : 0;
+
+      const guruHadir = todayRows.filter(r => r.kategori === 'GURU' && r.jamMasuk && r.jamMasuk !== '-').length;
+      const muridHadir = todayRows.filter(r => r.kategori === 'MURID' && r.jamMasuk && r.jamMasuk !== '-').length;
+      const guruPct = totalGuru > 0 ? Math.min(100, Math.round((guruHadir / totalGuru) * 100)) : 0;
+      const muridPct = totalMurid > 0 ? Math.min(100, Math.round((muridHadir / totalMurid) * 100)) : 0;
+
+      document.getElementById('dash-stat-total').textContent = totalSemua;
+      document.getElementById('dash-stat-breakdown').textContent = `${totalGuru} Guru • ${totalMurid} Murid`;
+      document.getElementById('dash-stat-hadir').textContent = hadirCount;
+      document.getElementById('dash-stat-persen').textContent = `${persen}% kehadiran hari ini`;
+      document.getElementById('dash-stat-tepat').textContent = tepatCount;
+      document.getElementById('dash-stat-terlambat').textContent = terlambatCount;
+      document.getElementById('dash-stat-belum').textContent = belumCount;
+      document.getElementById('dash-card-count-badge').textContent = `${totalSemua} Data`;
+
+      document.getElementById('dash-guru-ratio').textContent = `${guruHadir} / ${totalGuru} Hadir`;
+      document.getElementById('dash-guru-bar').style.width = `${guruPct}%`;
+      document.getElementById('dash-murid-ratio').textContent = `${muridHadir} / ${totalMurid} Hadir`;
+      document.getElementById('dash-murid-bar').style.width = `${muridPct}%`;
+
+      const dashRecentEl = document.getElementById('dash-recent-list');
+      const sorted = [...todayRows].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      if (!sorted.length) {
+        dashRecentEl.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400 text-center py-6">Belum ada presensi tercatat hari ini.</div>';
+      } else {
+        dashRecentEl.innerHTML = sorted.slice(0, 4).map(r => `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 text-xs">
+            <div class="min-w-0 pr-2">
+              <div class="font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHTML(r.infoTambahan)} • ${r.statusMasuk}</div>
+            </div>
+            <div class="font-mono font-bold text-emerald-800 flex-shrink-0">
+              ${r.jamPulang !== '-' ? r.jamPulang + ' Pulang' : r.jamMasuk + ' Masuk'}
+            </div>
+          </div>`).join('');
+      }
     }
 
     function switchTab(tab) {
-      ['scanner', 'data', 'rekap'].forEach(t => {
+      if (tab !== 'scanner' && isScanning) stopScanner();
+      ['dashboard', 'scanner', 'data', 'rekap'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
         btn.className = t === tab
           ? 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-emerald-700 text-white shadow-sm'
           : 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap text-slate-600 hover:bg-emerald-50 hover:text-emerald-800';
       });
+      if (tab === 'dashboard') renderDashboardStats();
     }
 
     function switchDataSubTab(sub) {
@@ -1305,6 +1566,7 @@
         </div>`;
       renderRecentScans();
       renderTabelRekap();
+      renderDashboardStats();
     }
 
     function renderRecentScans() {
@@ -1492,6 +1754,7 @@
         localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
         renderRecentScans();
         renderTabelRekap();
+        renderDashboardStats();
       });
     }
 
