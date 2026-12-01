@@ -907,6 +907,27 @@
     </div>
   </div>
 
+  <!-- TOAST NOTIFIKASI HASIL ABSENSI -->
+  <div id="absen-toast" role="status" aria-live="polite"
+    class="fixed top-4 right-4 left-4 sm:left-auto z-50 hidden sm:max-w-sm w-auto rounded-2xl bg-emerald-900 text-white border-2 border-amber-400 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print">
+    <div id="absen-toast-icon"
+      class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm">
+      <i class="fa-solid fa-check"></i>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div id="absen-toast-title" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+        Berhasil Absen
+      </div>
+      <div id="absen-toast-body" class="text-xs sm:text-sm font-semibold text-white mt-0.5 leading-snug">
+        Presensi berhasil dicatat.
+      </div>
+    </div>
+    <button type="button" onclick="hideAbsenToast()" aria-label="Tutup notifikasi"
+      class="text-white/70 hover:text-white text-xs p-1 flex-shrink-0">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
   <script>
     const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzj--yAee1iU-qqsmpdpe0UMVhYL8n10cvGkQzxBhB2GyIDz8L7ISKkCkDKYXhGXc7x/exec';
     const STORAGE_KEY_SESSION = 'mi_abas_terpadu_session_v1';
@@ -934,6 +955,7 @@
     let html5QrCode = null, isScanning = false, lastScannedCode = '', lastScannedTime = 0, currentModalCard = null;
     let locationCfg = { ...DEFAULT_LOCATION_CFG }, gpsWatchId = null;
     let gpsState = { status: 'searching', lat: null, lng: null, accuracy: null, distanceMeters: null, message: 'Mencari GPS...' };
+    let absenToastTimer = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('footer-year').textContent = new Date().getFullYear();
@@ -962,6 +984,75 @@
         renderDashboardStats();
       });
     });
+
+    function playBeepFeedback(type = 'success') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        if (type === 'error') {
+          osc.frequency.setValueAtTime(260, ctx.currentTime);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.25);
+        } else {
+          osc.frequency.setValueAtTime(784, ctx.currentTime);
+          osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.24);
+        }
+      } catch (e) {}
+    }
+
+    function showAbsenToast(title, message, variant = 'success') {
+      const toast = document.getElementById('absen-toast');
+      const iconBox = document.getElementById('absen-toast-icon');
+      const titleEl = document.getElementById('absen-toast-title');
+      const bodyEl = document.getElementById('absen-toast-body');
+      if (!toast || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = title;
+      bodyEl.textContent = message;
+
+      if (variant === 'pulang') {
+        toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-sky-900 text-white border-2 border-sky-300 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-sky-300 text-slate-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
+        iconBox.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i>';
+        titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-sky-200';
+      } else if (variant === 'warn') {
+        toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-amber-950 text-white border-2 border-amber-400 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
+        iconBox.innerHTML = '<i class="fa-solid fa-clock"></i>';
+        titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-300';
+      } else if (variant === 'error') {
+        toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-rose-900 text-white border-2 border-rose-300 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-rose-300 text-rose-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
+        iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-200';
+      } else {
+        toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-emerald-900 text-white border-2 border-amber-400 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+        titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-300';
+      }
+
+      toast.classList.remove('hidden');
+      if (absenToastTimer) clearTimeout(absenToastTimer);
+      absenToastTimer = setTimeout(hideAbsenToast, 3800);
+    }
+
+    function hideAbsenToast() {
+      const toast = document.getElementById('absen-toast');
+      if (toast) toast.classList.add('hidden');
+    }
 
     function isCurrentUserAdmin() {
       return Boolean(currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin');
@@ -1512,6 +1603,8 @@
       if (locationCfg.wajibLokasi && gpsState.status !== 'inside') {
         resBox.className = 'rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-left animate-scan-result';
         resBox.innerHTML = `<div class="text-rose-800 font-bold text-xs">Presensi ditolak: posisi belum berada dalam radius ${locationCfg.radiusMeters} m sekolah.</div>`;
+        playBeepFeedback('error');
+        showAbsenToast('Presensi Ditolak', `Posisi belum berada dalam radius ${locationCfg.radiusMeters} m sekolah.`, 'error');
         return;
       }
       const lower = kode.toLowerCase();
@@ -1520,6 +1613,8 @@
       if (!g && !m) {
         resBox.className = 'rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-left animate-scan-result';
         resBox.innerHTML = `<div class="text-rose-800 font-bold text-xs">Kode "${escapeHTML(kode)}" tidak terdaftar.</div>`;
+        playBeepFeedback('error');
+        showAbsenToast('Kode Tidak Terdaftar', `ID / NIS "${kode}" tidak ditemukan di data guru maupun murid.`, 'error');
         return;
       }
       const kategori = g ? 'GURU' : 'MURID';
@@ -1532,42 +1627,78 @@
       const lokasi = typeof gpsState.distanceMeters === 'number' ? `${gpsState.distanceMeters} m` : 'Non-GPS';
 
       let rec = dataAbsensi.find(r => r.kategori === kategori && r.kodeId.toLowerCase() === kodeId.toLowerCase() && r.tanggal === today);
+      let statusLabel = '';
+
       if (modePresensi === 'MASUK') {
         if (rec && rec.jamMasuk && rec.jamMasuk !== '-') {
           resBox.className = 'rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-left animate-scan-result';
-          resBox.innerHTML = `<div class="text-amber-900 font-bold text-xs">${escapeHTML(nama)} sudah absen masuk (${rec.jamMasuk}).</div>`;
+          resBox.innerHTML = `<div class="text-amber-900 font-bold text-xs">${escapeHTML(nama)} sudah absen masuk (${rec.jamMasuk} WIB).</div>`;
+          playBeepFeedback('error');
+          showAbsenToast('Sudah Absen Masuk', `${nama} sudah tercatat masuk pukul ${rec.jamMasuk} WIB.`, 'warn');
           return;
         }
         const statusMasuk = jam > batas ? 'Terlambat' : 'Tepat Waktu';
+        statusLabel = statusMasuk;
         if (!rec) {
           rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: jam, statusMasuk, jamPulang: '-', lokasiInfo: lokasi, updatedAt: Date.now() };
           dataAbsensi.unshift(rec);
         } else {
           rec.jamMasuk = jam; rec.statusMasuk = statusMasuk; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
         }
-        postToGoogleSheets({ action: 'scan', kategori, id: kodeId, nama, jabatan: infoTambahan, jenis: 'MASUK', tanggal: today, jam, status: statusMasuk, lokasi });
+        const payloadMasuk = { action: 'scan', kategori, id: kodeId, nama, jenis: 'MASUK', tanggal: today, jam, status: statusMasuk, lokasi };
+        if (kategori === 'MURID') payloadMasuk.kelas = infoTambahan;
+        else payloadMasuk.jabatan = infoTambahan;
+        postToGoogleSheets(payloadMasuk);
+
+        playBeepFeedback('success');
+        showAbsenToast(
+          `Berhasil Absen Masuk (${statusMasuk})`,
+          `${nama} (${infoTambahan}) tercatat pukul ${jam} WIB.`,
+          statusMasuk === 'Terlambat' ? 'warn' : 'success'
+        );
       } else {
         if (rec && rec.jamPulang && rec.jamPulang !== '-') {
           resBox.className = 'rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-left animate-scan-result';
-          resBox.innerHTML = `<div class="text-amber-900 font-bold text-xs">${escapeHTML(nama)} sudah absen pulang (${rec.jamPulang}).</div>`;
+          resBox.innerHTML = `<div class="text-amber-900 font-bold text-xs">${escapeHTML(nama)} sudah absen pulang (${rec.jamPulang} WIB).</div>`;
+          playBeepFeedback('error');
+          showAbsenToast('Sudah Absen Pulang', `${nama} sudah tercatat pulang pukul ${rec.jamPulang} WIB.`, 'warn');
           return;
         }
+        statusLabel = 'Sudah Pulang';
         if (!rec) {
           rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: '-', statusMasuk: '-', jamPulang: jam, lokasiInfo: lokasi, updatedAt: Date.now() };
           dataAbsensi.unshift(rec);
         } else {
           rec.jamPulang = jam; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
         }
-        postToGoogleSheets({ action: 'scan', kategori, id: kodeId, nama, jabatan: infoTambahan, jenis: 'PULANG', tanggal: today, jam, status: 'Sudah Pulang', lokasi });
+        const payloadPulang = { action: 'scan', kategori, id: kodeId, nama, jenis: 'PULANG', tanggal: today, jam, status: 'Sudah Pulang', lokasi };
+        if (kategori === 'MURID') payloadPulang.kelas = infoTambahan;
+        else payloadPulang.jabatan = infoTambahan;
+        postToGoogleSheets(payloadPulang);
+
+        playBeepFeedback('success');
+        showAbsenToast(
+          'Berhasil Absen Pulang',
+          `${nama} (${infoTambahan}) tercatat pulang pukul ${jam} WIB.`,
+          'pulang'
+        );
       }
 
       localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
-      resBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-left animate-scan-result';
+      resBox.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 text-left animate-scan-result shadow-sm';
       resBox.innerHTML = `
-        <div class="space-y-1">
-          <div class="inline-block px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider">${kategori} • ${modePresensi}</div>
-          <div class="font-extrabold text-slate-900 text-base pt-0.5">${escapeHTML(nama)}</div>
-          <div class="text-xs text-slate-600 font-medium">${escapeHTML(infoTambahan)} • <span class="font-mono font-bold text-slate-800">${jam} WIB</span> • ${escapeHTML(lokasi)}</div>
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
+            <i class="fa-solid fa-circle-check text-base"></i>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider">Berhasil Absen ${modePresensi}</span>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-900 text-[10px] font-bold">${escapeHTML(statusLabel)}</span>
+            </div>
+            <div class="font-extrabold text-slate-900 text-base pt-0.5">${escapeHTML(nama)}</div>
+            <div class="text-xs text-slate-600 font-medium">${escapeHTML(infoTambahan)} • <span class="font-mono font-bold text-slate-800">${jam} WIB</span> • ${escapeHTML(lokasi)}</div>
+          </div>
         </div>`;
       renderRecentScans();
       renderTabelRekap();
