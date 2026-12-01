@@ -1365,6 +1365,17 @@
       updatePendingQueueBadge();
     }
 
+    function normalizeSheetTime(val) {
+      if (!val) return '-';
+      const s = String(val).trim();
+      const matchHHMM = s.match(/(\d{1,2}:\d{2})/);
+      if (matchHHMM) {
+        const parts = matchHHMM[1].split(':');
+        return `${parts[0].padStart(2, '0')}:${parts[1]}`;
+      }
+      return s;
+    }
+
     async function syncFromGoogleSheets(showNotif = false) {
       if (isSyncing || !webAppUrl) return;
       isSyncing = true;
@@ -1388,10 +1399,61 @@
             dataMurid = mArr.map(m => ({ nis: String(m.nis || m.id).trim(), nama: String(m.nama).trim(), kelas: String(m.kelas || 'Kelas 1').trim(), jk: String(m.jk || 'Laki-laki').trim() }));
             localStorage.setItem(STORAGE_KEY_MURID, JSON.stringify(dataMurid));
           }
+
+          if (Array.isArray(data.logs)) {
+            const byKey = new Map();
+
+            dataAbsensi.forEach(item => {
+              const k = `${item.tanggal}|${item.kategori}|${String(item.kodeId).toLowerCase()}`;
+              byKey.set(k, { ...item });
+            });
+
+            data.logs.forEach((log, idx) => {
+              const tanggal = String(log.tanggal || getTodayDateString()).slice(0, 10);
+              const kategori = String(log.kategori || '').toUpperCase() === 'GURU' ? 'GURU' : 'MURID';
+              const kodeId = String(log.id || '').trim();
+              if (!kodeId) return;
+
+              const k = `${tanggal}|${kategori}|${kodeId.toLowerCase()}`;
+              const jam = normalizeSheetTime(log.jam);
+              const existing = byKey.get(k) || {
+                id: `ABS-${kategori}-${tanggal}-${kodeId}`,
+                tanggal,
+                kategori,
+                kodeId,
+                nama: String(log.nama || kodeId).trim(),
+                infoTambahan: String(log.jabatan || log.kelas || '-').trim(),
+                jamMasuk: '-',
+                statusMasuk: '-',
+                jamPulang: '-',
+                lokasiInfo: String(log.lokasi || '-').trim(),
+                updatedAt: Date.now() + idx
+              };
+
+              if (log.nama) existing.nama = String(log.nama).trim();
+              if (log.jabatan || log.kelas) existing.infoTambahan = String(log.jabatan || log.kelas).trim();
+              if (log.lokasi) existing.lokasiInfo = String(log.lokasi).trim();
+
+              const jenis = String(log.jenis || '').toUpperCase();
+              if (jenis === 'PULANG') {
+                if (jam !== '-') existing.jamPulang = jam;
+              } else {
+                if (jam !== '-') existing.jamMasuk = jam;
+                if (log.status) existing.statusMasuk = String(log.status).trim();
+              }
+
+              existing.updatedAt = Date.now() + idx;
+              byKey.set(k, existing);
+            });
+
+            dataAbsensi = Array.from(byKey.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
+          }
+
           setSheetsStatus('connected', 'Terhubung');
           document.getElementById('last-sync-info').textContent = `Tersinkronisasi pukul ${new Date().toLocaleTimeString('id-ID')} WIB.`;
           refreshAllUI();
-          if (showNotif) showAlertModal('Sinkronisasi Berhasil', 'Data berhasil diperbarui dari Google Sheets.');
+          if (showNotif) showAlertModal('Sinkronisasi Berhasil', 'Data guru, murid, dan log presensi berhasil diperbarui dari Google Sheets.');
         }
       } catch {
         setSheetsStatus('offline', 'Mode Lokal');
@@ -1501,6 +1563,9 @@
           : 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap text-slate-600 hover:bg-emerald-50 hover:text-emerald-800';
       });
       if (tab === 'dashboard') renderDashboardStats();
+      if ((tab === 'rekap' || tab === 'scanner') && webAppUrl && navigator.onLine && !isSyncing) {
+        syncFromGoogleSheets(false);
+      }
     }
 
     function switchDataSubTab(sub) {
