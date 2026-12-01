@@ -33,10 +33,11 @@
     };
   </script>
 
-  <!-- Font Awesome & QR Libraries -->
+  <!-- Font Awesome, QR Libraries & SheetJS (Excel Parser) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
   <style>
     .islamic-pattern {
@@ -253,9 +254,8 @@
       </button>
     </div>
 
-    <!-- TAB 0: DASHBOARD UTAMA (TAMPILAN AWAL SETELAH LOGIN) -->
+    <!-- TAB 0: DASHBOARD UTAMA -->
     <section id="view-dashboard" class="space-y-6 animate-scan-result">
-      <!-- Hero Sambutan Madrasah -->
       <div class="islamic-pattern rounded-3xl p-6 sm:p-7 text-white shadow-lg border border-emerald-800 overflow-hidden">
         <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div class="flex items-start sm:items-center gap-4">
@@ -341,7 +341,6 @@
 
       <!-- Menu Layanan & Informasi Harian -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Menu Utama Layanan -->
         <div class="lg:col-span-7 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Menu Layanan Sistem</h3>
@@ -370,7 +369,7 @@
                 <span id="dash-card-count-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 text-[11px] font-extrabold font-mono">0 Data</span>
               </div>
               <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Data Guru, Murid &amp; Kartu QR</h4>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat daftar guru dan murid kelas 1–6, tambah anggota baru, serta unduh atau cetak kartu QR.</p>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat daftar guru dan murid kelas 1–6, unggah file Excel/CSV/TXT/JSON murid ke Drive, serta cetak kartu QR.</p>
             </button>
 
             <button type="button" onclick="switchTab('rekap')"
@@ -399,7 +398,6 @@
           </div>
         </div>
 
-        <!-- Ringkasan Kehadiran & Aktivitas Terkini -->
         <div class="lg:col-span-5 space-y-5">
           <div class="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div class="flex items-center justify-between">
@@ -660,6 +658,23 @@
               Simpan &amp; Buat QR Murid
             </button>
           </form>
+
+          <!-- Upload File Excel / CSV / TXT / JSON Murid Otomatis ke Drive -->
+          <div class="mt-5 pt-5 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Upload File Murid (Ke Drive)</h4>
+              <span class="text-[11px] font-mono text-slate-500">.xlsx, .xls, .csv, .txt, .json</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Mendukung file <strong>Microsoft Excel (.xlsx / .xls)</strong>, CSV, TXT, dan JSON dengan kolom <code class="font-mono">NIS</code>, <code class="font-mono">Nama</code>, <code class="font-mono">Kelas</code>, <code class="font-mono">JK</code>. File diarsipkan ke Drive dan murid langsung masuk ke daftar.
+            </p>
+            <label class="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-500 text-emerald-950 font-extrabold text-xs sm:text-sm rounded-xl shadow-2xs cursor-pointer transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-excel"></i>
+              <span id="label-upload-murid-file">Pilih &amp; Upload File Excel / Murid</span>
+              <input id="input-file-murid" type="file" accept=".xlsx,.xls,.csv,.txt,.json" onchange="handleUploadMuridFile(event)" class="hidden" />
+            </label>
+            <p id="status-upload-murid-file" class="text-[11px] text-slate-500 font-medium"></p>
+          </div>
         </div>
 
         <div id="murid-table-card" class="lg:col-span-8 surface-card rounded-3xl p-5 sm:p-6 space-y-4">
@@ -1820,6 +1835,162 @@
       document.getElementById('form-tambah-murid').reset();
       refreshAllUI();
       postToGoogleSheets({ action: 'add_murid', kategori: 'MURID', nis, id: nis, nama, kelas, jk });
+    }
+
+    function normalizeMuridRecord(rawObj, index, defaultKelas, defaultJk) {
+      if (!rawObj || typeof rawObj !== 'object') return null;
+
+      const entries = Object.entries(rawObj).reduce((acc, [k, v]) => {
+        acc[String(k).toLowerCase().trim()] = v;
+        return acc;
+      }, {});
+
+      let nis = String(entries.nis || entries.nisn || entries.id || entries.kode || '').trim();
+      let nama = String(entries.nama || entries['nama lengkap'] || entries.nama_lengkap || entries.murid || entries.siswa || '').trim();
+      let kelas = String(entries.kelas || entries.rombel || entries.tingkat || defaultKelas).trim();
+      let jk = String(entries.jk || entries['l/p'] || entries['jenis kelamin'] || entries.jenis_kelamin || entries.gender || defaultJk).trim();
+
+      if (!nama) {
+        const vals = Object.values(rawObj).map(v => String(v ?? '').trim()).filter(Boolean);
+        if (!vals.length) return null;
+        if (vals.length >= 2 && /^[A-Za-z0-9_-]{3,}$/.test(vals[0]) && !/^(l|p|laki-laki|perempuan)$/i.test(vals[0])) {
+          nis = nis || vals[0];
+          nama = vals[1];
+          if (vals[2]) kelas = vals[2];
+          if (vals[3]) jk = vals[3];
+        } else {
+          nama = vals[0];
+          if (vals[1]) jk = vals[1];
+          if (vals[2]) kelas = vals[2];
+        }
+      }
+
+      if (!nama) return null;
+      const jkNorm = /^(p|perempuan)$/i.test(jk) ? 'Perempuan' : 'Laki-laki';
+      const kelasNorm = /^\d+$/.test(kelas) ? `Kelas ${kelas}` : (kelas || defaultKelas);
+      if (!nis) {
+        const kNum = (kelasNorm.match(/\d+/) || ['1'])[0];
+        nis = `M-${new Date().getFullYear()}${kNum}${String(index + 1).padStart(2, '0')}`;
+      }
+
+      return { nis, nama, kelas: kelasNorm, jk: jkNorm };
+    }
+
+    function parseMuridTextLines(text, defaultKelas = 'Kelas 1', defaultJk = 'Laki-laki') {
+      const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      lines.forEach((line, idx) => {
+        const lower = line.toLowerCase();
+        if (idx === 0 && (lower.startsWith('nis;') || lower.startsWith('nis,') || lower.startsWith('nama;') || lower.startsWith('nama,'))) {
+          return;
+        }
+        const parts = line.split(/[;,|\t]/).map(s => s.trim());
+        const obj = {};
+        if (parts.length >= 2 && /^[A-Za-z0-9_-]{3,}$/.test(parts[0]) && !/^(l|p|laki-laki|perempuan)$/i.test(parts[0])) {
+          obj.nis = parts[0];
+          obj.nama = parts[1];
+          if (parts[2]) obj.kelas = parts[2];
+          if (parts[3]) obj.jk = parts[3];
+        } else {
+          obj.nama = parts[0];
+          if (parts[1]) obj.jk = parts[1];
+          if (parts[2]) obj.kelas = parts[2];
+        }
+        const rec = normalizeMuridRecord(obj, idx, defaultKelas, defaultJk);
+        if (rec) parsed.push(rec);
+      });
+
+      return parsed;
+    }
+
+    function handleUploadMuridFile(event) {
+      if (!isCurrentUserAdmin()) {
+        return showAlertModal('Akses Dibatasi', 'Hanya Admin yang dapat mengunggah file data murid.');
+      }
+
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const defaultKelas = document.getElementById('input-kelas-murid').value || 'Kelas 1';
+      const defaultJk = document.getElementById('input-jk-murid').value || 'Laki-laki';
+      const statusEl = document.getElementById('status-upload-murid-file');
+      statusEl.textContent = `Membaca file ${file.name}...`;
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const dataUrl = String(ev.target.result || '');
+          const base64Content = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+          const binaryString = atob(base64Content);
+          const bytes = Uint8Array.from(binaryString, c => c.charCodeAt(0));
+
+          const lowerName = file.name.toLowerCase();
+          let muridBaru = [];
+
+          if (lowerName.endsWith('.json')) {
+            const rawText = new TextDecoder('utf-8').decode(bytes);
+            const jsonData = JSON.parse(rawText);
+            const arr = Array.isArray(jsonData) ? jsonData : (jsonData.murid || jsonData.siswa || []);
+            muridBaru = arr.map((m, i) => normalizeMuridRecord(m, i, defaultKelas, defaultJk)).filter(Boolean);
+          } else if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+            if (typeof XLSX === 'undefined') {
+              throw new Error('Pustaka pembaca Excel (SheetJS) belum termuat.');
+            }
+            const workbook = XLSX.read(bytes, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[firstSheetName];
+            const rowsAsObjects = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            muridBaru = rowsAsObjects
+              .map((row, i) => normalizeMuridRecord(row, i, defaultKelas, defaultJk))
+              .filter(Boolean);
+          } else {
+            const rawText = new TextDecoder('utf-8').decode(bytes);
+            muridBaru = parseMuridTextLines(rawText, defaultKelas, defaultJk);
+          }
+
+          if (!muridBaru.length) {
+            statusEl.textContent = 'Tidak ada data murid valid ditemukan di file.';
+            event.target.value = '';
+            return showAlertModal('Data Kosong', 'Format isi file belum terbaca sebagai data murid.');
+          }
+
+          const existingNisSet = new Set(dataMurid.map(m => String(m.nis).toLowerCase()));
+          const finalAddedList = [];
+          muridBaru.forEach(item => {
+            let finalNis = item.nis;
+            let counter = 2;
+            while (existingNisSet.has(finalNis.toLowerCase())) {
+              finalNis = `${item.nis}-${counter++}`;
+            }
+            existingNisSet.add(finalNis.toLowerCase());
+            const record = { ...item, nis: finalNis };
+            dataMurid.push(record);
+            finalAddedList.push(record);
+          });
+
+          localStorage.setItem(STORAGE_KEY_MURID, JSON.stringify(dataMurid));
+          refreshAllUI();
+
+          await postToGoogleSheets({
+            action: 'upload_murid_file',
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64: base64Content,
+            murid: finalAddedList
+          });
+
+          statusEl.textContent = `${finalAddedList.length} murid diproses dari "${file.name}" & dikirim ke Drive.`;
+          showAlertModal('Upload Berhasil', `${finalAddedList.length} data murid ditambahkan dan file "${file.name}" dikirim untuk disimpan ke Google Drive.`);
+        } catch (err) {
+          statusEl.textContent = 'Gagal memproses file.';
+          showAlertModal('Gagal Upload', 'Terjadi kesalahan saat membaca file: ' + (err.message || err));
+        } finally {
+          event.target.value = '';
+        }
+      };
+
+      reader.readAsDataURL(file);
     }
 
     function hapusMurid(nis) {
