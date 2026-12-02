@@ -191,12 +191,12 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div>
           <h2 class="font-extrabold text-slate-900 text-base">Pengaturan Kelas &amp; Komponen Penilaian</h2>
-          <p class="text-xs text-slate-500">Pilih kelas dan mata pelajaran, lalu atur bobot atau tambah kolom nilai harian sesuai kebutuhan.</p>
+          <p class="text-xs text-slate-500">Pilih kelas dan mata pelajaran, lalu atur bobot, KKTP, atau rentang predikat sesuai kebutuhan.</p>
         </div>
         <button type="button" onclick="togglePengaturanBobot()"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
           <i class="fa-solid fa-sliders"></i>
-          <span>Atur Bobot &amp; KKTP</span>
+          <span>Atur Bobot, KKTP &amp; Predikat</span>
         </button>
       </div>
 
@@ -249,33 +249,76 @@
         </div>
       </div>
 
-      <!-- Panel Pengaturan Bobot & KKTP (Collapsible) -->
-      <div id="panel-bobot" class="hidden pt-4 border-t border-slate-100 bg-amber-50/50 rounded-2xl p-4 border border-amber-200/80">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label for="bobot-harian" class="block text-xs font-bold text-slate-700 mb-1">Bobot Harian (%)</label>
-            <input id="bobot-harian" type="number" min="0" max="100" value="40" onchange="recalculateAllRows()"
-              class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
+      <!-- Panel Pengaturan Bobot, KKTP & Rentang Predikat (Collapsible) -->
+      <div id="panel-bobot" class="hidden pt-4 border-t border-slate-100 bg-amber-50/50 rounded-2xl p-4 border border-amber-200/80 space-y-4">
+        <!-- Baris 1: Bobot Nilai & KKTP -->
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">1. Bobot Penilaian &amp; Batas Ketuntasan (KKTP)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="bobot-harian" class="block text-xs font-bold text-slate-700 mb-1">Bobot Harian (%)</label>
+              <input id="bobot-harian" type="number" min="0" max="100" value="40" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
+            </div>
+            <div>
+              <label for="bobot-sts" class="block text-xs font-bold text-slate-700 mb-1">Bobot STS (%)</label>
+              <input id="bobot-sts" type="number" min="0" max="100" value="30" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
+            </div>
+            <div>
+              <label for="bobot-sas" class="block text-xs font-bold text-slate-700 mb-1">Bobot SAS (%)</label>
+              <input id="bobot-sas" type="number" min="0" max="100" value="30" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
+            </div>
+            <div>
+              <label for="nilai-kktp" class="block text-xs font-bold text-emerald-900 mb-1">Batas Tuntas (KKTP)</label>
+              <input id="nilai-kktp" type="number" min="0" max="100" value="75" onchange="handleKktpChanged()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-emerald-400 rounded-xl text-emerald-900" />
+            </div>
           </div>
-          <div>
-            <label for="bobot-sts" class="block text-xs font-bold text-slate-700 mb-1">Bobot STS (%)</label>
-            <input id="bobot-sts" type="number" min="0" max="100" value="30" onchange="recalculateAllRows()"
-              class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label for="bobot-sas" class="block text-xs font-bold text-slate-700 mb-1">Bobot SAS (%)</label>
-            <input id="bobot-sas" type="number" min="0" max="100" value="30" onchange="recalculateAllRows()"
-              class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label for="nilai-kktp" class="block text-xs font-bold text-emerald-900 mb-1">Batas Tuntas (KKTP)</label>
-            <input id="nilai-kktp" type="number" min="0" max="100" value="75" onchange="recalculateAllRows()"
-              class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-emerald-400 rounded-xl text-emerald-900" />
-          </div>
+          <p id="bobot-warning-text" class="text-[11px] text-slate-600 mt-2">
+            Total bobot aktif: <strong id="bobot-total-label" class="font-mono text-emerald-800">100%</strong>. Perubahan langsung menghitung ulang Nilai Akhir.
+          </p>
         </div>
-        <p id="bobot-warning-text" class="text-[11px] text-slate-600 mt-2">
-          Total bobot aktif: <strong id="bobot-total-label" class="font-mono text-emerald-800">100%</strong>. Perubahan langsung menghitung ulang Nilai Akhir.
-        </p>
+
+        <!-- Baris 2: Pengaturan Rentang & Format Predikat -->
+        <div class="pt-3 border-t border-amber-200/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">2. Pengaturan Rentang &amp; Label Predikat</div>
+            <button type="button" onclick="resetPredikatDefault()"
+              class="text-[11px] font-bold text-emerald-800 hover:underline">
+              Reset Default (A &ge; 90, B &ge; 80, C &ge; KKTP)
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="predikat-min-a" class="block text-xs font-bold text-slate-700 mb-1">Min. Predikat A</label>
+              <input id="predikat-min-a" type="number" min="0" max="100" value="90" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl text-emerald-900" />
+            </div>
+            <div>
+              <label for="predikat-min-b" class="block text-xs font-bold text-slate-700 mb-1">Min. Predikat B</label>
+              <input id="predikat-min-b" type="number" min="0" max="100" value="80" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl text-sky-900" />
+            </div>
+            <div>
+              <label for="predikat-min-c" class="block text-xs font-bold text-slate-700 mb-1">Min. Predikat C</label>
+              <input id="predikat-min-c" type="number" min="0" max="100" value="75" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl text-amber-900" />
+            </div>
+            <div>
+              <label for="predikat-format-label" class="block text-xs font-bold text-slate-700 mb-1">Format Label</label>
+              <select id="predikat-format-label" onchange="recalculateAllRows()"
+                class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-xl text-slate-800">
+                <option value="huruf">Huruf Saja (A, B, C, D)</option>
+                <option value="lengkap">Huruf + Deskripsi</option>
+              </select>
+            </div>
+          </div>
+          <p id="predikat-preview-text" class="text-[11px] text-slate-600 mt-2">
+            Skala aktif: <strong>A</strong> (&ge; 90) • <strong>B</strong> (80–89) • <strong>C</strong> (75–79) • <strong>D</strong> (&lt; 75).
+          </p>
+        </div>
       </div>
     </section>
 
@@ -389,6 +432,13 @@
       { nis: 'M-2026201', nama: 'Aisyah Humaira Azzahra', kelas: 'Kelas 2', jk: 'Perempuan' }
     ];
 
+    const DEFAULT_PREDIKAT_CFG = {
+      minA: 90,
+      minB: 80,
+      minC: 75,
+      formatLabel: 'huruf' // 'huruf' | 'lengkap'
+    };
+
     let currentUser = null;
     let webAppUrl = DEFAULT_WEBAPP_URL;
     let dataMurid = [];
@@ -491,10 +541,24 @@
           jumlahNH: 3,
           bobot: { harian: 40, sts: 30, sas: 30 },
           kktp: 75,
+          predikatConfig: { ...DEFAULT_PREDIKAT_CFG },
           rows: {}
         };
       }
+      if (!storeNilai[key].predikatConfig) {
+        storeNilai[key].predikatConfig = {
+          ...DEFAULT_PREDIKAT_CFG,
+          minC: Number(storeNilai[key].kktp) || 75
+        };
+      }
       return storeNilai[key];
+    }
+
+    function updatePredikatPreviewText(ctx) {
+      const cfg = ctx.predikatConfig || DEFAULT_PREDIKAT_CFG;
+      const el = document.getElementById('predikat-preview-text');
+      if (!el) return;
+      el.innerHTML = `Skala aktif: <strong>A</strong> (&ge; ${cfg.minA}) • <strong>B</strong> (${cfg.minB}–${Math.max(cfg.minB, cfg.minA - 1)}) • <strong>C</strong> (${cfg.minC}–${Math.max(cfg.minC, cfg.minB - 1)}) • <strong>D</strong> (&lt; ${cfg.minC}).`;
     }
 
     function onFilterChanged() {
@@ -508,11 +572,38 @@
       document.getElementById('bobot-sts').value = ctx.bobot.sts;
       document.getElementById('bobot-sas').value = ctx.bobot.sas;
       document.getElementById('nilai-kktp').value = ctx.kktp;
+
+      document.getElementById('predikat-min-a').value = ctx.predikatConfig.minA;
+      document.getElementById('predikat-min-b').value = ctx.predikatConfig.minB;
+      document.getElementById('predikat-min-c').value = ctx.predikatConfig.minC;
+      document.getElementById('predikat-format-label').value = ctx.predikatConfig.formatLabel || 'huruf';
+
+      updatePredikatPreviewText(ctx);
       renderTabelNilai();
     }
 
     function togglePengaturanBobot() {
       document.getElementById('panel-bobot').classList.toggle('hidden');
+    }
+
+    function handleKktpChanged() {
+      const kktpVal = Math.max(0, Math.min(100, Number(document.getElementById('nilai-kktp').value) || 75));
+      document.getElementById('nilai-kktp').value = kktpVal;
+      document.getElementById('predikat-min-c').value = kktpVal;
+      recalculateAllRows();
+    }
+
+    function resetPredikatDefault() {
+      const kktp = Math.max(0, Math.min(100, Number(document.getElementById('nilai-kktp').value) || 75));
+      const minC = kktp;
+      const minB = Math.min(99, Math.max(80, minC + 5));
+      const minA = Math.min(100, Math.max(90, minB + 10));
+
+      document.getElementById('predikat-min-a').value = minA;
+      document.getElementById('predikat-min-b').value = minB;
+      document.getElementById('predikat-min-c').value = minC;
+      document.getElementById('predikat-format-label').value = 'huruf';
+      recalculateAllRows();
     }
 
     function tambahKolomHarian() {
@@ -552,6 +643,31 @@
       return ctx.rows[nis];
     }
 
+    function formatPredikatByConfig(nilaiAkhir, ctx) {
+      if (nilaiAkhir === null || nilaiAkhir === undefined || !Number.isFinite(Number(nilaiAkhir))) return '-';
+      const cfg = ctx.predikatConfig || DEFAULT_PREDIKAT_CFG;
+      const minA = Number(cfg.minA ?? 90);
+      const minB = Number(cfg.minB ?? 80);
+      const minC = Number(cfg.minC ?? ctx.kktp ?? 75);
+      const mode = cfg.formatLabel || 'huruf';
+
+      let huruf = 'D';
+      let deskripsi = 'Perlu Bimbingan';
+
+      if (nilaiAkhir >= minA) {
+        huruf = 'A';
+        deskripsi = 'Sangat Baik';
+      } else if (nilaiAkhir >= minB) {
+        huruf = 'B';
+        deskripsi = 'Baik';
+      } else if (nilaiAkhir >= minC) {
+        huruf = 'C';
+        deskripsi = 'Cukup';
+      }
+
+      return mode === 'lengkap' ? `${huruf} (${deskripsi})` : huruf;
+    }
+
     function computeRowMetrics(row, ctx) {
       const validNH = (row.harian || [])
         .slice(0, ctx.jumlahNH)
@@ -580,15 +696,10 @@
       const nSas = Number.isFinite(sas) ? sas : 0;
       const na = Number((((nH * bH) + (nSts * bSts) + (nSas * bSas)) / totalBobot).toFixed(1));
 
-      let predikat = 'D';
-      if (na >= 90) predikat = 'A';
-      else if (na >= 80) predikat = 'B';
-      else if (na >= ctx.kktp) predikat = 'C';
-
       return {
         rataNH: rataNH !== null ? Number(rataNH.toFixed(1)) : null,
         nilaiAkhir: na,
-        predikat,
+        predikat: formatPredikatByConfig(na, ctx),
         tuntas: na >= ctx.kktp
       };
     }
@@ -600,14 +711,25 @@
       const bSas = Math.max(0, Math.min(100, Number(document.getElementById('bobot-sas').value) || 0));
       const kktp = Math.max(0, Math.min(100, Number(document.getElementById('nilai-kktp').value) || 75));
 
+      let minC = Math.max(0, Math.min(98, Number(document.getElementById('predikat-min-c').value) || kktp));
+      let minB = Math.max(minC + 1, Math.min(99, Number(document.getElementById('predikat-min-b').value) || 80));
+      let minA = Math.max(minB + 1, Math.min(100, Number(document.getElementById('predikat-min-a').value) || 90));
+      const formatLabel = document.getElementById('predikat-format-label').value || 'huruf';
+
+      document.getElementById('predikat-min-a').value = minA;
+      document.getElementById('predikat-min-b').value = minB;
+      document.getElementById('predikat-min-c').value = minC;
+
       ctx.bobot = { harian: bH, sts: bSts, sas: bSas };
       ctx.kktp = kktp;
+      ctx.predikatConfig = { minA, minB, minC, formatLabel };
 
       const sumBobot = bH + bSts + bSas;
       const lbl = document.getElementById('bobot-total-label');
       lbl.textContent = `${sumBobot}%`;
       lbl.className = sumBobot === 100 ? 'font-mono text-emerald-800' : 'font-mono text-rose-600';
 
+      updatePredikatPreviewText(ctx);
       saveLocalNilai();
       renderTabelNilai();
     }
@@ -662,7 +784,7 @@
 
       const tbody = document.getElementById('tbody-nilai');
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="${7 + ctx.jumlahNH}" class="py-10 text-center text-xs text-slate-400">Belum ada data murid pada ${escapeHTML(kelas)}. Tambahkan data murid di menu Data Guru &amp; Murid.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${7 + ctx.jumlahNH}" class="py-10 text-center text-xs text-slate-400">Belum ada data murid pada ${escapeHTML(kelas)}. Tambahkan data murid di menu Data Guru &amp; Murid atau klik <strong>Muat dari Sheets</strong>.</td></tr>`;
       } else {
         tbody.innerHTML = filtered.map((m, idx) => {
           const row = getStudentRow(ctx, m.nis);
@@ -682,8 +804,8 @@
           const badgePredikat = met.nilaiAkhir === null
             ? '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-[11px] font-bold">-</span>'
             : (met.tuntas
-              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${met.predikat} • Tuntas</span>`
-              : `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold">${met.predikat} • Bimbingan</span>`);
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${escapeHTML(met.predikat)} • Tuntas</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold">${escapeHTML(met.predikat)} • Bimbingan</span>`);
 
           return `
             <tr class="hover:bg-slate-50/80 transition">
@@ -765,8 +887,13 @@
         kelas,
         mapel,
         semester,
-        bobot: ctx.bobot,
+        bobot: {
+          nh: (Number(ctx.bobot.harian) || 0) / 100,
+          sts: (Number(ctx.bobot.sts) || 0) / 100,
+          sas: (Number(ctx.bobot.sas) || 0) / 100
+        },
         kktp: ctx.kktp,
+        predikatConfig: ctx.predikatConfig,
         kolomHarian,
         updatedBy: currentUser ? (currentUser.nama || currentUser.username) : 'Guru',
         records
@@ -850,27 +977,45 @@
         url.searchParams.set('kelas', kelas);
         url.searchParams.set('mapel', mapel);
         url.searchParams.set('semester', semester);
+        url.searchParams.set('includeRoster', 'true');
         url.searchParams.set('_t', String(Date.now()));
 
         const res = await fetch(url.toString(), { cache: 'no-store' });
         const data = await res.json();
-        if (data && data.status === 'success' && Array.isArray(data.records)) {
+        if (data && data.status === 'success') {
+          if (Array.isArray(data.murid) && data.murid.length > 0) {
+            const lainKelas = dataMurid.filter(m => m.kelas !== kelas);
+            dataMurid = [...lainKelas, ...data.murid];
+            localStorage.setItem(STORAGE_KEY_MURID, JSON.stringify(dataMurid));
+          }
+
           const ctx = ensureContextData();
-          if (data.jumlahNH && data.jumlahNH > ctx.jumlahNH) ctx.jumlahNH = data.jumlahNH;
-          data.records.forEach(r => {
-            ctx.rows[r.nis] = {
-              harian: Array.isArray(r.harian) ? r.harian : [],
-              sts: r.sts ?? '',
-              sas: r.sas ?? ''
-            };
-          });
-          saveLocalNilai();
-          renderTabelNilai();
-          setSheetsStatus('connected', 'Terhubung');
-          if (showNotif) showAlertModal('Berhasil Dimuat', 'Data nilai berhasil disinkronkan dari Spreadsheet kelas.');
-        } else {
-          setSheetsStatus('connected', 'Terhubung');
-          if (showNotif) showAlertModal('Info', 'Belum ada data nilai tersimpan di server untuk filter ini.');
+          if (data.kktp) {
+            ctx.kktp = Number(data.kktp);
+            ctx.predikatConfig.minC = Number(data.kktp);
+            document.getElementById('nilai-kktp').value = ctx.kktp;
+            document.getElementById('predikat-min-c').value = ctx.predikatConfig.minC;
+            updatePredikatPreviewText(ctx);
+          }
+
+          if (Array.isArray(data.records) && data.records.length > 0) {
+            if (data.jumlahNH && data.jumlahNH > ctx.jumlahNH) ctx.jumlahNH = data.jumlahNH;
+            data.records.forEach(r => {
+              ctx.rows[r.nis] = {
+                harian: Array.isArray(r.harian) ? r.harian : [],
+                sts: r.sts ?? '',
+                sas: r.sas ?? ''
+              };
+            });
+            saveLocalNilai();
+            renderTabelNilai();
+            setSheetsStatus('connected', 'Terhubung');
+            if (showNotif) showAlertModal('Berhasil Dimuat', 'Data murid & nilai berhasil disinkronkan dari Spreadsheet kelas.');
+          } else {
+            renderTabelNilai();
+            setSheetsStatus('connected', 'Terhubung');
+            if (showNotif) showAlertModal('Info', 'Daftar murid diperbarui; belum ada nilai tersimpan untuk filter ini.');
+          }
         }
       } catch {
         setSheetsStatus('offline', 'Mode Lokal');
@@ -896,7 +1041,7 @@
           r.sts,
           r.sas,
           r.nilaiAkhir,
-          r.predikat
+          `"${r.predikat}"`
         ].join(';'))
       ];
       const csv = '\uFEFF' + lines.join('\n');
