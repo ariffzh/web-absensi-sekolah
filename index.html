@@ -75,6 +75,7 @@
     body.printing-bulk-cards #login-overlay,
     body.printing-bulk-cards #modal-kartu-id,
     body.printing-bulk-cards #modal-edit-person,
+    body.printing-bulk-cards #modal-izin-presensi,
     body.printing-bulk-cards #custom-modal,
     body.printing-bulk-cards #absen-toast {
       display: none !important;
@@ -297,7 +298,7 @@
                   Selamat Datang di Portal MIS Abu Bakar Ash-Shiddiq
                 </h2>
                 <p class="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-2xl">
-                  Pantau kehadiran guru dan murid kelas 1–6 secara langsung, kelola kartu QR, serta akses modul administrasi madrasah dari satu tempat.
+                  Pantau kehadiran guru dan murid kelas 1–6 secara langsung, catat izin/sakit harian, kelola kartu QR, serta akses modul administrasi madrasah.
                 </p>
               </div>
             </div>
@@ -318,7 +319,7 @@
         </div>
 
         <!-- Ringkasan Statistik Hari Ini -->
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
           <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-emerald-700">
             <div class="flex items-center justify-between text-slate-500">
               <span class="text-xs font-semibold">Total Guru &amp; Murid</span>
@@ -355,7 +356,16 @@
             <div class="text-[11px] text-slate-500 mt-1">Melewati batas jam masuk</div>
           </div>
 
-          <div class="col-span-2 lg:col-span-1 surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-rose-600">
+          <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-indigo-600">
+            <div class="flex items-center justify-between text-indigo-700">
+              <span class="text-xs font-semibold">Izin / Sakit</span>
+              <i class="fa-solid fa-envelope-open-text"></i>
+            </div>
+            <div id="dash-stat-izin" class="text-2xl sm:text-3xl font-extrabold font-mono text-indigo-700 mt-1.5">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Tercatat hari ini</div>
+          </div>
+
+          <div class="surface-card p-4 sm:p-5 rounded-2xl border-l-4 border-l-rose-600">
             <div class="flex items-center justify-between text-rose-700">
               <span class="text-xs font-semibold">Belum Absen</span>
               <i class="fa-solid fa-user-clock"></i>
@@ -383,7 +393,7 @@
                   <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-extrabold">Utama</span>
                 </div>
                 <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Presensi QR (Masuk &amp; Pulang)</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Buka pemindai kamera QR Code, cek radius GPS madrasah, atau catat kehadiran via NISN/ID.</p>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Buka pemindai kamera QR Code, cek radius GPS madrasah, atau catat kehadiran / izin via NISN/ID.</p>
               </button>
 
               <button type="button" onclick="switchTab('data')"
@@ -395,7 +405,7 @@
                   <span id="dash-card-count-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 text-[11px] font-extrabold font-mono">0 Data</span>
                 </div>
                 <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Data Guru, Murid &amp; Kartu QR</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat, edit, dan cetak kartu QR massal per kelas untuk guru &amp; murid kelas 1–6 serta unggah file ke Drive.</p>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat, edit, tandai izin, dan cetak kartu QR massal per kelas untuk guru &amp; murid kelas 1–6.</p>
               </button>
 
               <button type="button" onclick="switchTab('rekap')"
@@ -407,7 +417,7 @@
                   <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 text-[11px] font-extrabold">Laporan</span>
                 </div>
                 <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-800 transition">Rekap &amp; Laporan Kehadiran</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Filter laporan harian per kelas/kategori, ekspor CSV, dan atur koordinat GPS serta koneksi Sheets.</p>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Filter laporan harian per kelas/kategori, ubah status izin/sakit, ekspor CSV, dan atur koneksi Sheets.</p>
               </button>
 
               <button type="button" onclick="window.location.href='nilai.html'"
@@ -510,10 +520,15 @@
             <select id="camera-select" class="hidden px-3 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-700"></select>
           </div>
 
-          <!-- Simulasi / Input Manual -->
+          <!-- Simulasi / Input Manual / Input Izin Cepat -->
           <div class="pt-4 border-t border-slate-100 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Simulasi Cepat / Input Manual ID atau NISN</p>
+              <button type="button" onclick="bukaModalIzinDariScanner()"
+                class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-envelope-open-text"></i>
+                <span>Catat Izin / Sakit</span>
+              </button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <select id="simulasi-filter-kategori" onchange="updateSimulasiDropdown()"
@@ -753,7 +768,7 @@
 
       <!-- TAB 3: REKAP & LAPORAN -->
       <section id="view-rekap" class="hidden space-y-6">
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3.5">
           <div class="surface-card p-4 rounded-2xl border-l-4 border-l-slate-700">
             <div class="text-xs font-semibold text-slate-500">Target Anggota</div>
             <div id="stat-total-target" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0</div>
@@ -766,11 +781,15 @@
             <div class="text-xs font-semibold text-amber-700">Terlambat</div>
             <div id="stat-terlambat" class="text-2xl font-extrabold font-mono text-amber-600 mt-1">0</div>
           </div>
+          <div class="surface-card p-4 rounded-2xl border-l-4 border-l-indigo-600">
+            <div class="text-xs font-semibold text-indigo-700">Izin / Sakit</div>
+            <div id="stat-izin-sakit" class="text-2xl font-extrabold font-mono text-indigo-700 mt-1">0</div>
+          </div>
           <div class="surface-card p-4 rounded-2xl border-l-4 border-l-sky-600">
             <div class="text-xs font-semibold text-sky-700">Sudah Pulang</div>
             <div id="stat-pulang" class="text-2xl font-extrabold font-mono text-sky-700 mt-1">0</div>
           </div>
-          <div class="col-span-2 sm:col-span-1 surface-card p-4 rounded-2xl border-l-4 border-l-rose-600">
+          <div class="surface-card p-4 rounded-2xl border-l-4 border-l-rose-600">
             <div class="text-xs font-semibold text-rose-700">Belum Hadir</div>
             <div id="stat-belum-hadir" class="text-2xl font-extrabold font-mono text-rose-600 mt-1">0</div>
           </div>
@@ -803,6 +822,9 @@
                 <option value="SEMUA">Semua Status</option>
                 <option value="Tepat Waktu">Tepat Waktu</option>
                 <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+                <option value="Alpa">Alpa</option>
                 <option value="Sudah Pulang">Sudah Pulang</option>
               </select>
               <button type="button" onclick="exportToCSV()"
@@ -824,10 +846,10 @@
                   <th class="py-3 px-3">Nama</th>
                   <th class="py-3 px-3">Kelas / Jabatan</th>
                   <th class="py-3 px-3">Jam Masuk</th>
-                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3">Status &amp; Keterangan</th>
                   <th class="py-3 px-3">Jam Pulang</th>
                   <th class="py-3 px-3">Lokasi</th>
-                  <th class="py-3 px-3 text-right admin-only">Aksi</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tbody-rekap" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -902,6 +924,89 @@
         <p>Disiplin Waktu, Berakhlak Mulia &amp; Berprestasi</p>
       </div>
     </footer>
+  </div>
+
+  <!-- MODAL INPUT / PERBARUI STATUS IZIN & KEHADIRAN -->
+  <div id="modal-izin-presensi" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-scan-result">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-800 flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-envelope-open-text text-lg"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Perbarui Status Kehadiran</h3>
+            <p id="izin-modal-subinfo" class="text-xs text-slate-500">Pilih anggota &amp; status kehadiran</p>
+          </div>
+        </div>
+        <button type="button" onclick="tutupModalIzin()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-izin-presensi" onsubmit="submitModalIzin(event)" class="space-y-3.5">
+        <input type="hidden" id="izin-kategori" value="MURID" />
+        <input type="hidden" id="izin-kode-id" value="" />
+        <input type="hidden" id="izin-nama" value="" />
+        <input type="hidden" id="izin-info-tambahan" value="" />
+
+        <div id="izin-picker-wrapper" class="hidden space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <label for="izin-select-anggota" class="block text-xs font-bold text-slate-600">Pilih Guru atau Murid *</label>
+          <select id="izin-select-anggota" onchange="handlePilihAnggotaDiModalIzin()"
+            class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="">-- Pilih Nama Guru / Murid --</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="izin-tanggal" class="block text-xs font-bold text-slate-600 mb-1">Tanggal *</label>
+            <input id="izin-tanggal" type="date" required
+              class="w-full px-3 py-2 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="izin-status" class="block text-xs font-bold text-slate-600 mb-1">Status Baru *</label>
+            <select id="izin-status"
+              class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="Izin">Izin</option>
+              <option value="Sakit">Sakit</option>
+              <option value="Tepat Waktu">Tepat Waktu (Hadir)</option>
+              <option value="Terlambat">Terlambat (Hadir)</option>
+              <option value="Alpa">Alpa</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="izin-preset-alasan" class="block text-xs font-bold text-slate-600 mb-1">Template Keterangan Cepat</label>
+          <select id="izin-preset-alasan" onchange="applyPresetIzin()"
+            class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="">-- Pilih template atau ketik alasan manual --</option>
+            <option value="Surat izin orang tua / wali">Surat izin orang tua / wali</option>
+            <option value="Acara keluarga">Acara keluarga</option>
+            <option value="Sakit dengan pemberitahuan">Sakit dengan pemberitahuan</option>
+            <option value="Tugas / dinas luar madrasah">Tugas / dinas luar madrasah</option>
+            <option value="Keperluan mendesak">Keperluan mendesak</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="izin-keterangan" class="block text-xs font-bold text-slate-600 mb-1">Keterangan / Alasan</label>
+          <textarea id="izin-keterangan" rows="2" placeholder="Contoh: Izin acara keluarga, surat sudah diterima wali kelas..."
+            class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="tutupModalIzin()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i>
+            <span>Simpan Status</span>
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL EDIT GURU / MURID -->
@@ -1152,6 +1257,37 @@
       };
     }
 
+    function isStatusIzinAtauSakit(status) {
+      const s = String(status || '').trim().toLowerCase();
+      return s === 'izin' || s === 'sakit';
+    }
+
+    function isStatusHadir(row) {
+      const st = String(row.statusMasuk || '').trim().toLowerCase();
+      if (st === 'tepat waktu' || st === 'terlambat') return true;
+      return Boolean(row.jamMasuk && row.jamMasuk !== '-' && !isStatusIzinAtauSakit(st) && st !== 'alpa');
+    }
+
+    function getStatusBadgeHtml(statusMasuk) {
+      const st = String(statusMasuk || '-').trim();
+      if (st === 'Tepat Waktu') {
+        return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">Tepat Waktu</span>';
+      }
+      if (st === 'Terlambat') {
+        return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">Terlambat</span>';
+      }
+      if (st === 'Izin') {
+        return '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[11px] font-extrabold">Izin</span>';
+      }
+      if (st === 'Sakit') {
+        return '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[11px] font-extrabold">Sakit</span>';
+      }
+      if (st === 'Alpa') {
+        return '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[11px] font-extrabold">Alpa</span>';
+      }
+      return `<span class="text-xs text-slate-500">${escapeHTML(st)}</span>`;
+    }
+
     function playBeepFeedback(type = 'success') {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1194,6 +1330,11 @@
         iconBox.className = 'w-10 h-10 rounded-xl bg-sky-300 text-slate-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
         iconBox.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i>';
         titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-sky-200';
+      } else if (variant === 'izin') {
+        toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-indigo-900 text-white border-2 border-indigo-300 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-indigo-300 text-indigo-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
+        iconBox.innerHTML = '<i class="fa-solid fa-envelope-open-text"></i>';
+        titleEl.className = 'text-xs font-extrabold uppercase tracking-wider text-indigo-200';
       } else if (variant === 'warn') {
         toast.className = 'fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm w-auto rounded-2xl bg-amber-950 text-white border-2 border-amber-400 shadow-2xl px-4 py-3.5 flex items-start gap-3 animate-scan-result no-print';
         iconBox.className = 'w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center flex-shrink-0 mt-0.5 font-extrabold text-base shadow-sm';
@@ -1609,6 +1750,7 @@
                 infoTambahan: String(log.jabatan || log.kelas || '-').trim(),
                 jamMasuk: '-',
                 statusMasuk: '-',
+                keterangan: '',
                 jamPulang: '-',
                 lokasiInfo: String(log.lokasi || '-').trim(),
                 updatedAt: Date.now() + idx
@@ -1617,6 +1759,7 @@
               if (log.nama) existing.nama = String(log.nama).trim();
               if (log.jabatan || log.kelas) existing.infoTambahan = String(log.jabatan || log.kelas).trim();
               if (log.lokasi) existing.lokasiInfo = String(log.lokasi).trim();
+              if (log.keterangan !== undefined && log.keterangan !== null) existing.keterangan = String(log.keterangan).trim();
 
               const jenis = String(log.jenis || '').toUpperCase();
               if (jenis === 'PULANG') {
@@ -1694,14 +1837,16 @@
       const totalMurid = dataMurid.length;
       const totalSemua = totalGuru + totalMurid;
 
-      const hadirCount = todayRows.filter(r => r.jamMasuk && r.jamMasuk !== '-').length;
+      const hadirCount = todayRows.filter(r => isStatusHadir(r)).length;
       const tepatCount = todayRows.filter(r => r.statusMasuk === 'Tepat Waktu').length;
       const terlambatCount = todayRows.filter(r => r.statusMasuk === 'Terlambat').length;
-      const belumCount = Math.max(0, totalSemua - hadirCount);
+      const izinCount = todayRows.filter(r => isStatusIzinAtauSakit(r.statusMasuk)).length;
+      const tercatatCount = todayRows.filter(r => isStatusHadir(r) || isStatusIzinAtauSakit(r.statusMasuk)).length;
+      const belumCount = Math.max(0, totalSemua - tercatatCount);
       const persen = totalSemua > 0 ? Math.round((hadirCount / totalSemua) * 100) : 0;
 
-      const guruHadir = todayRows.filter(r => r.kategori === 'GURU' && r.jamMasuk && r.jamMasuk !== '-').length;
-      const muridHadir = todayRows.filter(r => r.kategori === 'MURID' && r.jamMasuk && r.jamMasuk !== '-').length;
+      const guruHadir = todayRows.filter(r => r.kategori === 'GURU' && isStatusHadir(r)).length;
+      const muridHadir = todayRows.filter(r => r.kategori === 'MURID' && isStatusHadir(r)).length;
       const guruPct = totalGuru > 0 ? Math.min(100, Math.round((guruHadir / totalGuru) * 100)) : 0;
       const muridPct = totalMurid > 0 ? Math.min(100, Math.round((muridHadir / totalMurid) * 100)) : 0;
 
@@ -1711,6 +1856,7 @@
       document.getElementById('dash-stat-persen').textContent = `${persen}% kehadiran hari ini`;
       document.getElementById('dash-stat-tepat').textContent = tepatCount;
       document.getElementById('dash-stat-terlambat').textContent = terlambatCount;
+      document.getElementById('dash-stat-izin').textContent = izinCount;
       document.getElementById('dash-stat-belum').textContent = belumCount;
       document.getElementById('dash-card-count-badge').textContent = `${totalSemua} Data`;
 
@@ -1724,16 +1870,19 @@
       if (!sorted.length) {
         dashRecentEl.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400 text-center py-6">Belum ada presensi tercatat hari ini.</div>';
       } else {
-        dashRecentEl.innerHTML = sorted.slice(0, 4).map(r => `
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 text-xs">
-            <div class="min-w-0 pr-2">
-              <div class="font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</div>
-              <div class="text-[11px] text-slate-500">${escapeHTML(r.infoTambahan)} • ${r.statusMasuk}</div>
-            </div>
-            <div class="font-mono font-bold text-emerald-800 flex-shrink-0">
-              ${r.jamPulang !== '-' ? r.jamPulang + ' Pulang' : r.jamMasuk + ' Masuk'}
-            </div>
-          </div>`).join('');
+        dashRecentEl.innerHTML = sorted.slice(0, 4).map(r => {
+          const waktuLabel = isStatusIzinAtauSakit(r.statusMasuk) || r.statusMasuk === 'Alpa'
+            ? r.statusMasuk
+            : (r.jamPulang !== '-' ? r.jamPulang + ' Pulang' : r.jamMasuk + ' Masuk');
+          return `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 text-xs">
+              <div class="min-w-0 pr-2">
+                <div class="font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHTML(r.infoTambahan)} • ${escapeHTML(r.statusMasuk)}${r.keterangan ? ' (' + escapeHTML(r.keterangan) + ')' : ''}</div>
+              </div>
+              <div class="font-mono font-bold text-emerald-800 flex-shrink-0">${escapeHTML(waktuLabel)}</div>
+            </div>`;
+        }).join('');
       }
     }
 
@@ -1889,7 +2038,7 @@
         const statusMasuk = jam > batas ? 'Terlambat' : 'Tepat Waktu';
         statusLabel = statusMasuk;
         if (!rec) {
-          rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: jam, statusMasuk, jamPulang: '-', lokasiInfo: lokasi, updatedAt: Date.now() };
+          rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: jam, statusMasuk, keterangan: '', jamPulang: '-', lokasiInfo: lokasi, updatedAt: Date.now() };
           dataAbsensi.unshift(rec);
         } else {
           rec.jamMasuk = jam; rec.statusMasuk = statusMasuk; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
@@ -1915,7 +2064,7 @@
         }
         statusLabel = 'Sudah Pulang';
         if (!rec) {
-          rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: '-', statusMasuk: '-', jamPulang: jam, lokasiInfo: lokasi, updatedAt: Date.now() };
+          rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: '-', statusMasuk: '-', keterangan: '', jamPulang: jam, lokasiInfo: lokasi, updatedAt: Date.now() };
           dataAbsensi.unshift(rec);
         } else {
           rec.jamPulang = jam; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
@@ -1954,6 +2103,206 @@
       renderDashboardStats();
     }
 
+    /* =====================================================================
+       FITUR PERBARUI STATUS IZIN / SAKIT / KEHADIRAN HARIAN
+       ===================================================================== */
+    function bukaModalIzinDariScanner() {
+      const selectedVal = (document.getElementById('manual-id-input').value || document.getElementById('simulasi-select-person').value || '').trim();
+      const today = getTodayDateString();
+      if (selectedVal) {
+        const lower = selectedVal.toLowerCase();
+        const g = dataGuru.find(x => x.id.toLowerCase() === lower);
+        const m = !g ? dataMurid.find(x => x.nis.toLowerCase() === lower) : null;
+        if (g) {
+          return bukaModalIzin({ kategori: 'GURU', kodeId: g.id, nama: g.nama, infoTambahan: g.jabatan, tanggal: today });
+        }
+        if (m) {
+          return bukaModalIzin({ kategori: 'MURID', kodeId: m.nis, nama: m.nama, infoTambahan: m.kelas, tanggal: today });
+        }
+      }
+      bukaModalIzin({ tanggal: today, allowPickPerson: true });
+    }
+
+    function isiDropdownAnggotaModalIzin() {
+      const sel = document.getElementById('izin-select-anggota');
+      if (!sel) return;
+      let html = '<option value="">-- Pilih Nama Guru / Murid --</option>';
+      dataGuru.forEach(g => {
+        html += `<option value="GURU|${escapeAttr(g.id)}">[Guru] ${escapeHTML(g.nama)} (${escapeHTML(g.id)})</option>`;
+      });
+      dataMurid.forEach(m => {
+        html += `<option value="MURID|${escapeAttr(m.nis)}">[Murid - ${escapeHTML(m.kelas)}] ${escapeHTML(m.nama)} (${escapeHTML(m.nis)})</option>`;
+      });
+      sel.innerHTML = html;
+    }
+
+    function handlePilihAnggotaDiModalIzin() {
+      const val = document.getElementById('izin-select-anggota').value;
+      if (!val) return;
+      const [kat, kode] = val.split('|');
+      const tanggal = document.getElementById('izin-tanggal').value || getTodayDateString();
+      if (kat === 'GURU') {
+        const g = dataGuru.find(x => x.id === kode);
+        if (g) {
+          document.getElementById('izin-kategori').value = 'GURU';
+          document.getElementById('izin-kode-id').value = g.id;
+          document.getElementById('izin-nama').value = g.nama;
+          document.getElementById('izin-info-tambahan').value = g.jabatan;
+          document.getElementById('izin-modal-subinfo').textContent = `${g.nama} • ${g.jabatan}`;
+        }
+      } else {
+        const m = dataMurid.find(x => x.nis === kode);
+        if (m) {
+          document.getElementById('izin-kategori').value = 'MURID';
+          document.getElementById('izin-kode-id').value = m.nis;
+          document.getElementById('izin-nama').value = m.nama;
+          document.getElementById('izin-info-tambahan').value = m.kelas;
+          document.getElementById('izin-modal-subinfo').textContent = `${m.nama} • ${m.kelas}`;
+        }
+      }
+      const existing = dataAbsensi.find(r =>
+        r.tanggal === tanggal &&
+        r.kategori === document.getElementById('izin-kategori').value &&
+        r.kodeId.toLowerCase() === document.getElementById('izin-kode-id').value.toLowerCase()
+      );
+      if (existing) {
+        document.getElementById('izin-keterangan').value = existing.keterangan || '';
+        if (['Izin', 'Sakit', 'Tepat Waktu', 'Terlambat', 'Alpa'].includes(existing.statusMasuk)) {
+          document.getElementById('izin-status').value = existing.statusMasuk;
+        }
+      }
+    }
+
+    function bukaModalIzin({ kategori = 'MURID', kodeId = '', nama = '', infoTambahan = '', tanggal = '', statusSaatIni = '', keteranganSaatIni = '', allowPickPerson = false }) {
+      const tglAktif = tanggal || document.getElementById('filter-tanggal').value || getTodayDateString();
+      const pickerWrap = document.getElementById('izin-picker-wrapper');
+
+      document.getElementById('izin-tanggal').value = tglAktif;
+      document.getElementById('izin-preset-alasan').value = '';
+
+      if (allowPickPerson || !kodeId) {
+        pickerWrap.classList.remove('hidden');
+        isiDropdownAnggotaModalIzin();
+        document.getElementById('izin-kategori').value = '';
+        document.getElementById('izin-kode-id').value = '';
+        document.getElementById('izin-nama').value = '';
+        document.getElementById('izin-info-tambahan').value = '';
+        document.getElementById('izin-status').value = 'Izin';
+        document.getElementById('izin-keterangan').value = '';
+        document.getElementById('izin-modal-subinfo').textContent = `Tanggal ${tglAktif}`;
+      } else {
+        pickerWrap.classList.add('hidden');
+        document.getElementById('izin-kategori').value = kategori;
+        document.getElementById('izin-kode-id').value = kodeId;
+        document.getElementById('izin-nama').value = nama;
+        document.getElementById('izin-info-tambahan').value = infoTambahan;
+
+        const existing = dataAbsensi.find(r =>
+          r.tanggal === tglAktif &&
+          r.kategori === kategori &&
+          r.kodeId.toLowerCase() === kodeId.toLowerCase()
+        );
+
+        const stAwal = statusSaatIni || (existing ? existing.statusMasuk : 'Izin');
+        const ketAwal = keteranganSaatIni || (existing ? existing.keterangan : '');
+
+        document.getElementById('izin-status').value =
+          ['Izin', 'Sakit', 'Tepat Waktu', 'Terlambat', 'Alpa'].includes(stAwal) ? stAwal : 'Izin';
+        document.getElementById('izin-keterangan').value = ketAwal || '';
+        document.getElementById('izin-modal-subinfo').textContent = `${nama} • ${infoTambahan}`;
+      }
+
+      document.getElementById('modal-izin-presensi').classList.remove('hidden');
+    }
+
+    function tutupModalIzin() {
+      document.getElementById('modal-izin-presensi').classList.add('hidden');
+    }
+
+    function applyPresetIzin() {
+      const preset = document.getElementById('izin-preset-alasan').value;
+      if (!preset) return;
+      document.getElementById('izin-keterangan').value = preset;
+    }
+
+    async function submitModalIzin(e) {
+      e.preventDefault();
+      const kategori = document.getElementById('izin-kategori').value.trim();
+      const kodeId = document.getElementById('izin-kode-id').value.trim();
+      const nama = document.getElementById('izin-nama').value.trim();
+      const infoTambahan = document.getElementById('izin-info-tambahan').value.trim();
+      const tanggal = document.getElementById('izin-tanggal').value.trim() || getTodayDateString();
+      const statusBaru = document.getElementById('izin-status').value || 'Izin';
+      const keterangan = document.getElementById('izin-keterangan').value.trim();
+
+      if (!kodeId || !nama) {
+        return showAlertModal('Pilih Anggota', 'Pilih nama guru atau murid terlebih dahulu.');
+      }
+
+      const updatedBy = currentUser ? (currentUser.nama || currentUser.username) : 'Petugas';
+      const isHadirStatus = statusBaru === 'Tepat Waktu' || statusBaru === 'Terlambat';
+      const jamSekarang = getCurrentTimeHHMM();
+
+      let rec = dataAbsensi.find(r =>
+        r.tanggal === tanggal &&
+        r.kategori === kategori &&
+        r.kodeId.toLowerCase() === kodeId.toLowerCase()
+      );
+
+      if (rec) {
+        rec.statusMasuk = statusBaru;
+        rec.keterangan = keterangan;
+        rec.jamMasuk = isHadirStatus ? (rec.jamMasuk && rec.jamMasuk !== '-' ? rec.jamMasuk : jamSekarang) : '-';
+        if (!isHadirStatus) rec.jamPulang = '-';
+        rec.updatedAt = Date.now();
+      } else {
+        rec = {
+          id: `ABS-${kategori}-${tanggal}-${kodeId}`,
+          tanggal,
+          kategori,
+          kodeId,
+          nama,
+          infoTambahan,
+          jamMasuk: isHadirStatus ? jamSekarang : '-',
+          statusMasuk: statusBaru,
+          keterangan,
+          jamPulang: '-',
+          lokasiInfo: 'Input Petugas',
+          updatedAt: Date.now()
+        };
+        dataAbsensi.unshift(rec);
+      }
+
+      localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
+      tutupModalIzin();
+      renderRecentScans();
+      renderTabelRekap();
+      renderDashboardStats();
+
+      const payload = {
+        action: 'update_status_presensi',
+        targetType: kategori === 'GURU' ? 'guru' : 'murid',
+        kategori,
+        tanggal,
+        id: kodeId,
+        nama,
+        kelas: kategori === 'MURID' ? infoTambahan : '',
+        jabatan: kategori === 'GURU' ? infoTambahan : '',
+        jam: rec.jamMasuk,
+        status: statusBaru,
+        keterangan,
+        updatedBy
+      };
+
+      await postToGoogleSheets(payload);
+      playBeepFeedback('success');
+      showAbsenToast(
+        `Status Diperbarui: ${statusBaru}`,
+        `${nama} (${infoTambahan}) pada ${tanggal}${keterangan ? ' — ' + keterangan : ''}.`,
+        'izin'
+      );
+    }
+
     function renderRecentScans() {
       const today = getTodayDateString();
       const list = dataAbsensi.filter(r => r.tanggal === today).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -1963,11 +2312,20 @@
         el.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400 text-center py-6">Belum ada aktivitas hari ini.</div>';
         return;
       }
-      el.innerHTML = list.slice(0, 5).map(r => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 text-xs">
-          <div><span class="font-bold text-slate-800">${escapeHTML(r.nama)}</span> <span class="text-slate-400 font-semibold">(${r.kategori})</span></div>
-          <div class="font-mono font-bold text-emerald-800">${r.jamPulang !== '-' ? r.jamPulang + ' Pulang' : r.jamMasuk + ' Masuk'}</div>
-        </div>`).join('');
+      el.innerHTML = list.slice(0, 5).map(r => {
+        const waktuText = isStatusIzinAtauSakit(r.statusMasuk) || r.statusMasuk === 'Alpa'
+          ? r.statusMasuk
+          : (r.jamPulang !== '-' ? r.jamPulang + ' Pulang' : r.jamMasuk + ' Masuk');
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 text-xs">
+            <div class="min-w-0 pr-2">
+              <span class="font-bold text-slate-800">${escapeHTML(r.nama)}</span>
+              <span class="text-slate-400 font-semibold">(${r.kategori})</span>
+              ${r.keterangan ? `<div class="text-[11px] text-slate-500 truncate">${escapeHTML(r.keterangan)}</div>` : ''}
+            </div>
+            <div class="font-mono font-bold text-emerald-800 flex-shrink-0">${escapeHTML(waktuText)}</div>
+          </div>`;
+      }).join('');
     }
 
     function handleTambahGuru(e) {
@@ -2279,6 +2637,7 @@
     function renderTabelGuru() {
       const q = (document.getElementById('search-guru').value || '').toLowerCase();
       const isAdmin = isCurrentUserAdmin();
+      const today = getTodayDateString();
       const rows = dataGuru.filter(g => g.nama.toLowerCase().includes(q) || g.id.toLowerCase().includes(q));
       const tb = document.getElementById('tbody-guru');
       tb.innerHTML = rows.map((g, i) => `
@@ -2287,6 +2646,8 @@
           <td class="py-3 px-3.5"><div class="font-bold text-slate-900">${escapeHTML(g.nama)}</div><div class="text-xs font-mono text-slate-500">${escapeHTML(g.id)}</div></td>
           <td class="py-3 px-3.5 text-xs font-medium text-slate-700">${escapeHTML(g.jabatan)}</td>
           <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
+            <button type="button" onclick="bukaModalIzin({ kategori: 'GURU', kodeId: '${escapeAttr(g.id)}', nama: '${escapeAttr(g.nama)}', infoTambahan: '${escapeAttr(g.jabatan)}', tanggal: '${today}' })"
+              class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold rounded-xl transition">Izin</button>
             <button type="button" onclick="openModalKartu('GURU','${escapeAttr(g.id)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">Kartu QR</button>
             ${isAdmin ? `<button type="button" onclick="openEditPersonModal('GURU','${escapeAttr(g.id)}')" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold rounded-xl transition">Edit</button>` : ''}
             ${isAdmin ? `<button type="button" onclick="hapusGuru('${escapeAttr(g.id)}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition">Hapus</button>` : ''}
@@ -2299,6 +2660,7 @@
       const kls = document.getElementById('filter-kelas-data-murid').value;
       const q = (document.getElementById('search-murid').value || '').toLowerCase();
       const isAdmin = isCurrentUserAdmin();
+      const today = getTodayDateString();
       const cetakLabel = document.getElementById('label-cetak-qr-kelas');
       if (cetakLabel) {
         cetakLabel.textContent = kls === 'SEMUA' ? 'Cetak QR Semua Kelas' : `Cetak QR ${kls}`;
@@ -2313,6 +2675,8 @@
           <td class="py-3 px-3.5 text-xs font-bold text-emerald-800">${escapeHTML(m.kelas)}</td>
           <td class="py-3 px-3.5 text-xs font-semibold text-slate-600">${m.jk === 'Perempuan' ? 'P' : 'L'}</td>
           <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
+            <button type="button" onclick="bukaModalIzin({ kategori: 'MURID', kodeId: '${escapeAttr(m.nis)}', nama: '${escapeAttr(m.nama)}', infoTambahan: '${escapeAttr(m.kelas)}', tanggal: '${today}' })"
+              class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold rounded-xl transition">Izin</button>
             <button type="button" onclick="openModalKartu('MURID','${escapeAttr(m.nis)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">Kartu QR</button>
             ${isAdmin ? `<button type="button" onclick="openEditPersonModal('MURID','${escapeAttr(m.nis)}')" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold rounded-xl transition">Edit</button>` : ''}
             ${isAdmin ? `<button type="button" onclick="hapusMurid('${escapeAttr(m.nis)}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition">Hapus</button>` : ''}
@@ -2436,6 +2800,9 @@
         if (kls !== 'SEMUA' && (r.kategori !== 'MURID' || r.infoTambahan !== kls)) return false;
         if (st === 'Tepat Waktu' && r.statusMasuk !== 'Tepat Waktu') return false;
         if (st === 'Terlambat' && r.statusMasuk !== 'Terlambat') return false;
+        if (st === 'Izin' && r.statusMasuk !== 'Izin') return false;
+        if (st === 'Sakit' && r.statusMasuk !== 'Sakit') return false;
+        if (st === 'Alpa' && r.statusMasuk !== 'Alpa') return false;
         if (st === 'Sudah Pulang' && (!r.jamPulang || r.jamPulang === '-')) return false;
         return true;
       });
@@ -2449,12 +2816,16 @@
       const totalTarget = dataGuru.length + dataMurid.length;
       const tw = todayRows.filter(r => r.statusMasuk === 'Tepat Waktu').length;
       const tl = todayRows.filter(r => r.statusMasuk === 'Terlambat').length;
+      const iz = todayRows.filter(r => isStatusIzinAtauSakit(r.statusMasuk)).length;
       const pl = todayRows.filter(r => r.jamPulang && r.jamPulang !== '-').length;
+      const tercatat = todayRows.filter(r => isStatusHadir(r) || isStatusIzinAtauSakit(r.statusMasuk)).length;
+
       document.getElementById('stat-total-target').textContent = totalTarget;
       document.getElementById('stat-tepat-waktu').textContent = tw;
       document.getElementById('stat-terlambat').textContent = tl;
+      document.getElementById('stat-izin-sakit').textContent = iz;
       document.getElementById('stat-pulang').textContent = pl;
-      document.getElementById('stat-belum-hadir').textContent = Math.max(0, totalTarget - todayRows.length);
+      document.getElementById('stat-belum-hadir').textContent = Math.max(0, totalTarget - tercatat);
 
       const tb = document.getElementById('tbody-rekap');
       if (!rows.length) {
@@ -2470,10 +2841,17 @@
           <td class="py-2.5 px-3 text-xs font-bold text-slate-900">${escapeHTML(r.nama)}</td>
           <td class="py-2.5 px-3 text-xs">${escapeHTML(r.infoTambahan)}</td>
           <td class="py-2.5 px-3 text-xs font-mono font-bold">${r.jamMasuk}</td>
-          <td class="py-2.5 px-3 text-xs">${escapeHTML(r.statusMasuk)}</td>
+          <td class="py-2.5 px-3 text-xs">
+            ${getStatusBadgeHtml(r.statusMasuk)}
+            ${r.keterangan ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(r.keterangan)}</div>` : ''}
+          </td>
           <td class="py-2.5 px-3 text-xs font-mono">${escapeHTML(r.jamPulang)}</td>
           <td class="py-2.5 px-3 text-xs font-mono">${escapeHTML(r.lokasiInfo || '-')}</td>
-          ${isAdmin ? `<td class="py-2.5 px-3 text-right"><button type="button" onclick="hapusCatatanAbsen('${escapeAttr(r.id)}')" class="text-rose-600 hover:text-rose-800 text-xs font-bold">Hapus</button></td>` : ''}
+          <td class="py-2.5 px-3 text-right space-x-2 whitespace-nowrap">
+            <button type="button" onclick="bukaModalIzin({ kategori: '${escapeAttr(r.kategori)}', kodeId: '${escapeAttr(r.kodeId)}', nama: '${escapeAttr(r.nama)}', infoTambahan: '${escapeAttr(r.infoTambahan)}', tanggal: '${escapeAttr(r.tanggal)}', statusSaatIni: '${escapeAttr(r.statusMasuk)}', keteranganSaatIni: '${escapeAttr(r.keterangan || '')}' })"
+              class="text-indigo-700 hover:text-indigo-900 text-xs font-extrabold">Ubah Status</button>
+            ${isAdmin ? `<button type="button" onclick="hapusCatatanAbsen('${escapeAttr(r.id)}')" class="text-rose-600 hover:text-rose-800 text-xs font-bold">Hapus</button>` : ''}
+          </td>
         </tr>`).join('');
     }
 
@@ -2491,8 +2869,8 @@
     function exportToCSV() {
       const rows = getFilteredRekap();
       if (!rows.length) return showAlertModal('Kosong', 'Tidak ada data untuk diekspor.');
-      const csv = '\uFEFF' + ['No;Tanggal;Kategori;ID;Nama;Kelas/Jabatan;Jam Masuk;Status;Jam Pulang;Lokasi',
-        ...rows.map((r, i) => `${i + 1};${r.tanggal};${r.kategori};${r.kodeId};"${r.nama}";"${r.infoTambahan}";${r.jamMasuk};${r.statusMasuk};${r.jamPulang};"${r.lokasiInfo || '-'}"`)
+      const csv = '\uFEFF' + ['No;Tanggal;Kategori;ID;Nama;Kelas/Jabatan;Jam Masuk;Status;Keterangan;Jam Pulang;Lokasi',
+        ...rows.map((r, i) => `${i + 1};${r.tanggal};${r.kategori};${r.kodeId};"${r.nama}";"${r.infoTambahan}";${r.jamMasuk};"${r.statusMasuk}";"${(r.keterangan || '').replace(/"/g, '""')}";${r.jamPulang};"${r.lokasiInfo || '-'}"`)
       ].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
