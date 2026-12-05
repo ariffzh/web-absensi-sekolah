@@ -314,6 +314,11 @@
                 <i class="fa-solid fa-graduation-cap text-amber-300"></i>
                 <span>Rekap Nilai</span>
               </a>
+              <button id="btn-backup-drive-now" type="button" onclick="triggerManualDriveBackup()"
+                class="admin-only px-4 py-3 rounded-2xl bg-emerald-700/90 hover:bg-emerald-600 border border-amber-300/40 text-amber-100 font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+                <i id="icon-backup-drive" class="fa-solid fa-cloud-arrow-up text-amber-300"></i>
+                <span id="label-backup-drive">Backup Drive Sekarang</span>
+              </button>
             </div>
           </div>
         </div>
@@ -921,12 +926,16 @@
           </div>
 
           <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 text-xs admin-only">
+            <button type="button" onclick="triggerManualDriveBackup()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Backup Drive Sekarang</span>
+            </button>
             <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition">
               Cadangkan JSON
             </button>
             <label class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl cursor-pointer transition">
               Pulihkan JSON
-              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+              <input id="input-import-json" type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
             </label>
             <button type="button" onclick="confirmResetDemo()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-xl transition">
               Reset Demo
@@ -1208,6 +1217,19 @@
     const STORAGE_KEY_DIRTY_ROSTER = 'mi_abas_terpadu_dirty_roster_v1';
     const STORAGE_KEY_SCHOOL_PHOTO = 'mi_abas_terpadu_school_photo_v1';
 
+    const OFFLINE_AUTH_HASHES = {
+      admin_mi: {
+        role: 'Admin',
+        nama: 'Admin / Operator MI',
+        hash: '660fa41c0aaad7505a00a191158bf4b64400aaea82f737cd3f9749862a840d5c'
+      },
+      kelas_mi: {
+        role: 'Petugas Kelas',
+        nama: 'Guru Jam Pertama / Piket',
+        hash: '2ba661830e95f2e91f17226d1c65f30060a6d9300e7e5b5b2a84b7b8e11076b7'
+      }
+    };
+
     const DEFAULT_LOCATION_CFG = { lat: -4.7090323, lng: 104.9341425, radiusMeters: 100, wajibLokasi: true };
     const DEFAULT_GURU = [
       { id: 'G-202601', nama: 'Ust. H. Muhammad Ridwan, M.Pd.I', jabatan: 'Kepala Madrasah' },
@@ -1221,7 +1243,7 @@
     let currentUser = null, dataGuru = [], dataMurid = [], dataAbsensi = [], pendingQueue = [];
     let hasDirtyRoster = false;
     let schoolPhotoUrl = '';
-    let webAppUrl = DEFAULT_WEBAPP_URL, isSyncing = false, modePresensi = 'MASUK', activeDataSubTab = 'GURU';
+    let webAppUrl = DEFAULT_WEBAPP_URL, isSyncing = false, isBackingUpDrive = false, modePresensi = 'MASUK', activeDataSubTab = 'GURU';
     let html5QrCode = null, isScanning = false, lastScannedCode = '', lastScannedTime = 0, currentModalCard = null;
     let locationCfg = { ...DEFAULT_LOCATION_CFG }, gpsWatchId = null;
     let gpsState = { status: 'searching', lat: null, lng: null, accuracy: null, distanceMeters: null, message: 'Mencari GPS...' };
@@ -1255,6 +1277,12 @@
         renderDashboardStats();
       });
     });
+
+    async function sha256Hex(plainText) {
+      const encoded = new TextEncoder().encode(String(plainText));
+      const digest = await crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
 
     function normalizeGoogleDriveImageUrl(url) {
       const raw = String(url || '').trim();
@@ -1523,9 +1551,11 @@
           else throw new Error((data && data.message) || 'Username atau password salah.');
         } else {
           const u = username.toLowerCase();
-          if (u === 'admin_mi' && password === 'AdminMI2026') user = { username: 'admin_mi', nama: 'Admin / Operator MI', role: 'Admin' };
-          else if (u === 'kelas_mi' && password === 'KelasMI2026') user = { username: 'kelas_mi', nama: 'Guru Jam Pertama / Piket', role: 'Petugas Kelas' };
-          else throw new Error('Username atau password tidak cocok.');
+          const candidate = OFFLINE_AUTH_HASHES[u];
+          if (!candidate) throw new Error('Username atau password tidak cocok.');
+          const inputHash = await sha256Hex(`${u}:${password}`);
+          if (inputHash !== candidate.hash) throw new Error('Username atau password tidak cocok.');
+          user = { username: u, nama: candidate.nama, role: candidate.role };
         }
         currentUser = user;
         sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
@@ -1722,6 +1752,85 @@
       localStorage.setItem(STORAGE_KEY_WEBAPP_URL, webAppUrl);
       if (webAppUrl) syncFromGoogleSheets(true);
       else setSheetsStatus('offline', 'Mode Lokal');
+    }
+
+    async function triggerManualDriveBackup() {
+      if (!isCurrentUserAdmin()) {
+        return showAlertModal('Akses Dibatasi', 'Hanya Admin yang dapat menjalankan backup ke Google Drive.');
+      }
+      if (!webAppUrl) {
+        return showAlertModal('URL Web App Kosong', 'Atur URL Google Apps Script Web App terlebih dahulu di tab Rekap & Laporan.');
+      }
+      if (!navigator.onLine) {
+        return showAlertModal('Offline', 'Koneksi internet diperlukan untuk mencadangkan spreadsheet ke Google Drive.');
+      }
+      if (isBackingUpDrive) return;
+
+      isBackingUpDrive = true;
+      const btn = document.getElementById('btn-backup-drive-now');
+      const icon = document.getElementById('icon-backup-drive');
+      const label = document.getElementById('label-backup-drive');
+
+      if (btn) btn.disabled = true;
+      if (icon) icon.className = 'fa-solid fa-spinner fa-spin text-amber-300';
+      if (label) label.textContent = 'Mencadangkan...';
+
+      try {
+        await flushPendingQueue();
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'backup_now',
+            requestedBy: currentUser ? (currentUser.nama || currentUser.username) : 'Admin'
+          })
+        });
+        const data = await res.json();
+
+        if (data && (data.status === 'success' || data.status === 'partial')) {
+          playBeepFeedback('success');
+          showAbsenToast(
+            'Backup Drive Selesai',
+            `${data.berhasil || 0} file spreadsheet disalin ke folder ${data.folderBackup || 'Backup'}.`,
+            'success'
+          );
+
+          const actionsEl = document.getElementById('custom-modal-actions');
+          document.getElementById('custom-modal-title').textContent = 'Backup Google Drive Berhasil';
+          document.getElementById('custom-modal-message').textContent =
+            `Tanggal: ${data.tanggal || getTodayDateString()} • Berhasil: ${data.berhasil || 0} file${data.gagal ? ', Gagal: ' + data.gagal : ''}. Folder tujuan: "${data.folderBackup || 'Backup'}".`;
+          actionsEl.innerHTML = '';
+
+          if (data.folderUrl) {
+            const linkBtn = document.createElement('a');
+            linkBtn.href = data.folderUrl;
+            linkBtn.target = '_blank';
+            linkBtn.rel = 'noopener noreferrer';
+            linkBtn.className = 'px-4 py-2 bg-amber-400 hover:bg-amber-500 text-emerald-950 text-xs font-extrabold rounded-xl transition inline-flex items-center gap-1.5';
+            linkBtn.innerHTML = '<i class="fa-solid fa-folder-open"></i><span>Buka Folder Drive</span>';
+            actionsEl.appendChild(linkBtn);
+          }
+
+          const okBtn = document.createElement('button');
+          okBtn.type = 'button';
+          okBtn.className = 'px-4 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl';
+          okBtn.textContent = 'Tutup';
+          okBtn.onclick = closeCustomModal;
+          actionsEl.appendChild(okBtn);
+
+          document.getElementById('custom-modal').classList.remove('hidden');
+        } else {
+          throw new Error((data && data.message) || 'Gagal menjalankan backup di Google Apps Script.');
+        }
+      } catch (err) {
+        playBeepFeedback('error');
+        showAlertModal('Backup Drive Gagal', err.message || 'Pastikan versi terbaru Code.gs sudah di-deploy sebagai Web App.');
+      } finally {
+        isBackingUpDrive = false;
+        if (btn) btn.disabled = false;
+        if (icon) icon.className = 'fa-solid fa-cloud-arrow-up text-amber-300';
+        if (label) label.textContent = 'Backup Drive Sekarang';
+      }
     }
 
     function enqueueSheetPayload(payload) {
@@ -2160,7 +2269,7 @@
           rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: jam, statusMasuk, keterangan: '', jamPulang: '-', lokasiInfo: lokasi, updatedAt: Date.now() };
           dataAbsensi.unshift(rec);
         } else {
-          rec.jamMasuk = jam; rec.statusMasuk = statusMasuk; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
+          rec.jamMasuk = jam; rec.statusMasuk = statusMasuk; rec.keterangan = ''; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
         }
         const payloadMasuk = { action: 'scan', kategori, id: kodeId, nama, jenis: 'MASUK', tanggal: today, jam, status: statusMasuk, lokasi };
         if (kategori === 'MURID') payloadMasuk.kelas = infoTambahan;
@@ -2174,7 +2283,14 @@
           statusMasuk === 'Terlambat' ? 'warn' : 'success'
         );
       } else {
-        if (rec && rec.jamPulang && rec.jamPulang !== '-') {
+        if (!rec || !isStatusHadir(rec)) {
+          resBox.className = 'rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-left animate-scan-result';
+          resBox.innerHTML = `<div class="text-rose-800 font-bold text-xs">${escapeHTML(nama)} belum tercatat absen masuk hari ini.</div>`;
+          playBeepFeedback('error');
+          showAbsenToast('Belum Absen Masuk', `${nama} harus tercatat absen masuk sebelum absen pulang.`, 'error');
+          return;
+        }
+        if (rec.jamPulang && rec.jamPulang !== '-') {
           resBox.className = 'rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-left animate-scan-result';
           resBox.innerHTML = `<div class="text-amber-900 font-bold text-xs">${escapeHTML(nama)} sudah absen pulang (${rec.jamPulang} WIB).</div>`;
           playBeepFeedback('error');
@@ -2182,12 +2298,10 @@
           return;
         }
         statusLabel = 'Sudah Pulang';
-        if (!rec) {
-          rec = { id: `ABS-${kategori}-${today}-${kodeId}`, tanggal: today, kategori, kodeId, nama, infoTambahan, jamMasuk: '-', statusMasuk: '-', keterangan: '', jamPulang: jam, lokasiInfo: lokasi, updatedAt: Date.now() };
-          dataAbsensi.unshift(rec);
-        } else {
-          rec.jamPulang = jam; rec.lokasiInfo = lokasi; rec.updatedAt = Date.now();
-        }
+        rec.jamPulang = jam;
+        rec.lokasiInfo = lokasi;
+        rec.updatedAt = Date.now();
+
         const payloadPulang = { action: 'scan', kategori, id: kodeId, nama, jenis: 'PULANG', tanggal: today, jam, status: 'Sudah Pulang', lokasi };
         if (kategori === 'MURID') payloadPulang.kelas = infoTambahan;
         else payloadPulang.jabatan = infoTambahan;
@@ -2804,6 +2918,21 @@
       rows.forEach((m, i) => new QRCode(document.getElementById(`qr-m-${i}`), { text: m.nis, width: 36, height: 36 }));
     }
 
+    function convertQrContainerToSharpImage(containerEl) {
+      if (!containerEl) return;
+      const canvas = containerEl.querySelector('canvas');
+      if (!canvas) return;
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.alt = 'QR Code';
+        img.className = 'w-[128px] h-[128px] block';
+        containerEl.innerHTML = '';
+        containerEl.appendChild(img);
+      } catch (e) {}
+    }
+
     function openBulkPrintCards(kategori) {
       let items = [];
       let title = 'Cetak Kartu QR Massal';
@@ -2865,11 +2994,13 @@
       `).join('');
 
       items.forEach((item, idx) => {
-        new QRCode(document.getElementById(`bulk-qr-${idx}`), {
+        const targetEl = document.getElementById(`bulk-qr-${idx}`);
+        new QRCode(targetEl, {
           text: item.kode,
           width: 128,
           height: 128
         });
+        convertQrContainerToSharpImage(targetEl);
       });
 
       document.body.classList.add('printing-bulk-cards');
@@ -3009,8 +3140,19 @@
 
     function exportBackupJSON() {
       if (!isCurrentUserAdmin()) return;
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        dataGuru,
+        dataMurid,
+        dataAbsensi,
+        locationCfg,
+        schoolPhotoUrl,
+        batasJamGuru: document.getElementById('batas-jam-guru').value || '07:00',
+        batasJamMurid: document.getElementById('batas-jam-murid').value || '07:15',
+        pendingQueue
+      };
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ dataGuru, dataMurid, dataAbsensi, locationCfg, schoolPhotoUrl }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
       a.download = `Backup_Presensi_${getTodayDateString()}.json`;
       a.click();
     }
@@ -3023,9 +3165,43 @@
       rd.onload = (ev) => {
         try {
           const p = JSON.parse(ev.target.result);
+          if (!p || typeof p !== 'object') throw new Error('Struktur JSON tidak valid.');
           if (Array.isArray(p.dataGuru)) { dataGuru = p.dataGuru; }
           if (Array.isArray(p.dataMurid)) { dataMurid = p.dataMurid; }
-          if (Array.isArray(p.dataAbsensi)) { dataAbsensi = p.dataAbsensi; localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi)); }
+          if (Array.isArray(p.dataAbsensi)) {
+            dataAbsensi = p.dataAbsensi;
+            localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
+          }
+          if (p.locationCfg && typeof p.locationCfg === 'object') {
+            const lat = parseFloat(p.locationCfg.lat);
+            const lng = parseFloat(p.locationCfg.lng);
+            const rad = parseFloat(p.locationCfg.radiusMeters);
+            locationCfg = {
+              lat: Number.isFinite(lat) ? Number(lat.toFixed(6)) : DEFAULT_LOCATION_CFG.lat,
+              lng: Number.isFinite(lng) ? Number(lng.toFixed(6)) : DEFAULT_LOCATION_CFG.lng,
+              radiusMeters: Number.isFinite(rad) && rad >= 10 ? Math.round(rad) : DEFAULT_LOCATION_CFG.radiusMeters,
+              wajibLokasi: typeof p.locationCfg.wajibLokasi === 'boolean' ? p.locationCfg.wajibLokasi : DEFAULT_LOCATION_CFG.wajibLokasi
+            };
+            localStorage.setItem(STORAGE_KEY_LOCATION_CFG, JSON.stringify(locationCfg));
+            renderLocationInputsFromState();
+            evaluateCurrentGpsPosition();
+            updateGpsUI();
+          }
+          if (typeof p.batasJamGuru === 'string' && p.batasJamGuru.trim()) {
+            const bg = p.batasJamGuru.trim();
+            document.getElementById('batas-jam-guru').value = bg;
+            localStorage.setItem(STORAGE_KEY_BATAS_GURU, bg);
+          }
+          if (typeof p.batasJamMurid === 'string' && p.batasJamMurid.trim()) {
+            const bm = p.batasJamMurid.trim();
+            document.getElementById('batas-jam-murid').value = bm;
+            localStorage.setItem(STORAGE_KEY_BATAS_MURID, bm);
+          }
+          updateBatasInfoBadges();
+          if (Array.isArray(p.pendingQueue)) {
+            pendingQueue = p.pendingQueue;
+            localStorage.setItem(STORAGE_KEY_PENDING_QUEUE, JSON.stringify(pendingQueue));
+          }
           if (typeof p.schoolPhotoUrl === 'string') {
             localStorage.setItem(STORAGE_KEY_SCHOOL_PHOTO, p.schoolPhotoUrl.trim());
             applySchoolPhoto(p.schoolPhotoUrl.trim());
@@ -3034,7 +3210,7 @@
           markRosterDirty();
           refreshAllUI();
           postToGoogleSheets(buildSyncRosterPayload());
-          showAlertModal('Berhasil', 'Cadangan JSON dipulihkan dan disinkronkan.');
+          showAlertModal('Berhasil', 'Cadangan JSON (termasuk pengaturan lokasi & batas jam) dipulihkan.');
         } catch { showAlertModal('Gagal', 'File JSON tidak valid.'); }
         e.target.value = '';
       };
