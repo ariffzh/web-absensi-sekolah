@@ -191,7 +191,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div>
           <h2 class="font-extrabold text-slate-900 text-base">Pengaturan Kelas &amp; Komponen Penilaian</h2>
-          <p class="text-xs text-slate-500">Pilih kelas dan mata pelajaran, lalu atur bobot, KKTP, atau rentang predikat sesuai kebutuhan.</p>
+          <p class="text-xs text-slate-500">Daftar murid dan nilai otomatis dimuat dari server saat halaman dibuka atau kelas diganti.</p>
         </div>
         <button type="button" onclick="togglePengaturanBobot()"
           class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
@@ -203,7 +203,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label for="select-kelas" class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
-          <select id="select-kelas" onchange="onFilterChanged()"
+          <select id="select-kelas" onchange="onFilterChanged(true)"
             class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Kelas 1">Kelas 1</option>
             <option value="Kelas 2">Kelas 2</option>
@@ -216,7 +216,7 @@
 
         <div>
           <label for="select-mapel" class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
-          <select id="select-mapel" onchange="onFilterChanged()"
+          <select id="select-mapel" onchange="onFilterChanged(true)"
             class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Al-Qur'an Hadis">Al-Qur'an Hadis</option>
             <option value="Akidah Akhlak">Akidah Akhlak</option>
@@ -235,7 +235,7 @@
 
         <div>
           <label for="select-semester" class="block text-xs font-bold text-slate-600 mb-1">Semester &amp; Tahun Ajaran</label>
-          <select id="select-semester" onchange="onFilterChanged()"
+          <select id="select-semester" onchange="onFilterChanged(true)"
             class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Ganjil 2026/2027">Ganjil 2026/2027</option>
             <option value="Genap 2026/2027">Genap 2026/2027</option>
@@ -251,7 +251,6 @@
 
       <!-- Panel Pengaturan Bobot, KKTP & Rentang Predikat (Collapsible) -->
       <div id="panel-bobot" class="hidden pt-4 border-t border-slate-100 bg-amber-50/50 rounded-2xl p-4 border border-amber-200/80 space-y-4">
-        <!-- Baris 1: Bobot Nilai & KKTP -->
         <div>
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">1. Bobot Penilaian &amp; Batas Ketuntasan (KKTP)</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -281,7 +280,6 @@
           </p>
         </div>
 
-        <!-- Baris 2: Pengaturan Rentang & Format Predikat -->
         <div class="pt-3 border-t border-amber-200/70">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">2. Pengaturan Rentang &amp; Label Predikat</div>
@@ -351,10 +349,15 @@
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 no-print">
         <div>
           <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Daftar Nilai Murid</h3>
-          <p class="text-xs text-slate-500">Klik <strong>+ Tambah Kolom Harian</strong> untuk menambah NH baru secara otomatis.</p>
+          <p class="text-xs text-slate-500">Gunakan <strong>Isi Massal</strong> untuk mengisi satu kolom sekaligus atau <strong>+ Tambah Kolom Harian</strong>.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openBulkFillModal()"
+            class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-fill-drip"></i>
+            <span>Isi Massal</span>
+          </button>
           <button type="button" onclick="tambahKolomHarian()"
             class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-emerald-950 font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
             <i class="fa-solid fa-plus"></i>
@@ -405,6 +408,66 @@
     </div>
   </footer>
 
+  <!-- MODAL INPUT NILAI MASSAL -->
+  <div id="bulk-fill-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-up">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-800 flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-fill-drip text-lg"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Input Nilai Massal</h3>
+            <p id="bulk-fill-subtitle" class="text-xs text-slate-500">Terapkan satu nilai ke seluruh murid kelas aktif</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBulkFillModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-bulk-fill" onsubmit="applyBulkFill(event)" class="space-y-4">
+        <div>
+          <label for="bulk-target-kolom" class="block text-xs font-bold text-slate-600 mb-1">Kolom Target *</label>
+          <select id="bulk-target-kolom"
+            class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="bulk-nilai-angka" class="block text-xs font-bold text-slate-600 mb-1">Nilai (0–100) *</label>
+            <input id="bulk-nilai-angka" type="number" min="0" max="100" step="0.1" required placeholder="Contoh: 85"
+              class="w-full px-3.5 py-2.5 text-sm font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="bulk-scope-mode" class="block text-xs font-bold text-slate-600 mb-1">Cakupan Murid</label>
+            <select id="bulk-scope-mode"
+              class="w-full px-3 py-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="empty_only">Hanya yang masih kosong</option>
+              <option value="all">Timpa semua murid di kelas</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+          <input id="bulk-auto-sync" type="checkbox" class="w-4 h-4 accent-emerald-700 rounded" />
+          <span>Langsung simpan &amp; sinkronkan ke Spreadsheet kelas setelah diterapkan</span>
+        </label>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeBulkFillModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i>
+            <span>Terapkan Nilai</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL NOTIFIKASI -->
   <div id="custom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 animate-fade-up">
@@ -436,7 +499,7 @@
       minA: 90,
       minB: 80,
       minC: 75,
-      formatLabel: 'huruf' // 'huruf' | 'lengkap'
+      formatLabel: 'huruf'
     };
 
     let currentUser = null;
@@ -444,14 +507,18 @@
     let dataMurid = [];
     let storeNilai = {};
     let pendingNilaiQueue = [];
+    let isFetchingNilai = false;
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('footer-year').textContent = new Date().getFullYear();
       loadStorage();
-      restoreSession();
-      onFilterChanged();
+      restoreSession(true);
+      onFilterChanged(Boolean(currentUser));
       updateQueueBadge();
-      window.addEventListener('online', flushNilaiQueue);
+      window.addEventListener('online', () => {
+        flushNilaiQueue();
+        if (currentUser && webAppUrl) muatNilaiDariServer(false);
+      });
     });
 
     function loadStorage() {
@@ -461,7 +528,7 @@
       try { pendingNilaiQueue = JSON.parse(localStorage.getItem(STORAGE_KEY_NILAI_QUEUE)) || []; } catch { pendingNilaiQueue = []; }
     }
 
-    function restoreSession() {
+    function restoreSession(autoSyncIfLoggedIn = false) {
       try {
         const raw = sessionStorage.getItem(STORAGE_KEY_SESSION);
         if (raw) {
@@ -478,6 +545,9 @@
       } else {
         overlay.classList.add('hidden');
         label.textContent = `${currentUser.nama || currentUser.username} (${currentUser.role || 'Guru'})`;
+        if (autoSyncIfLoggedIn && webAppUrl && navigator.onLine) {
+          muatNilaiDariServer(false);
+        }
       }
     }
 
@@ -510,7 +580,8 @@
         }
         currentUser = user;
         sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
-        restoreSession();
+        restoreSession(false);
+        onFilterChanged(true);
       } catch (err) {
         errText.textContent = err.message || 'Gagal login.';
         errBox.classList.remove('hidden');
@@ -523,7 +594,7 @@
       showConfirmModal('Keluar dari Sistem?', 'Sesi akun akan diakhiri.', () => {
         currentUser = null;
         sessionStorage.removeItem(STORAGE_KEY_SESSION);
-        restoreSession();
+        restoreSession(false);
       });
     }
 
@@ -561,7 +632,7 @@
       el.innerHTML = `Skala aktif: <strong>A</strong> (&ge; ${cfg.minA}) • <strong>B</strong> (${cfg.minB}–${Math.max(cfg.minB, cfg.minA - 1)}) • <strong>C</strong> (${cfg.minC}–${Math.max(cfg.minC, cfg.minB - 1)}) • <strong>D</strong> (&lt; ${cfg.minC}).`;
     }
 
-    function onFilterChanged() {
+    function onFilterChanged(shouldAutoSync = false) {
       const kelas = document.getElementById('select-kelas').value;
       const mapel = document.getElementById('select-mapel').value;
       const semester = document.getElementById('select-semester').value;
@@ -580,6 +651,10 @@
 
       updatePredikatPreviewText(ctx);
       renderTabelNilai();
+
+      if (shouldAutoSync && currentUser && webAppUrl && navigator.onLine) {
+        muatNilaiDariServer(false);
+      }
     }
 
     function togglePengaturanBobot() {
@@ -604,6 +679,84 @@
       document.getElementById('predikat-min-c').value = minC;
       document.getElementById('predikat-format-label').value = 'huruf';
       recalculateAllRows();
+    }
+
+    /* =====================================================================
+       FITUR INPUT NILAI MASSAL
+       ===================================================================== */
+    function openBulkFillModal() {
+      const ctx = ensureContextData();
+      const kelas = document.getElementById('select-kelas').value;
+      const mapel = document.getElementById('select-mapel').value;
+      const countMurid = dataMurid.filter(m => m.kelas === kelas).length;
+
+      if (countMurid === 0) {
+        return showAlertModal('Belum Ada Murid', `Tidak ada data murid pada ${kelas}.`);
+      }
+
+      document.getElementById('bulk-fill-subtitle').textContent =
+        `${kelas} • ${mapel} (${countMurid} murid)`;
+
+      const sel = document.getElementById('bulk-target-kolom');
+      let opts = '';
+      for (let i = 0; i < ctx.jumlahNH; i++) {
+        opts += `<option value="harian:${i}">Nilai Harian ke-${i + 1} (NH ${i + 1})</option>`;
+      }
+      opts += `<option value="sts:0">Sumatif Tengah Semester (STS)</option>`;
+      opts += `<option value="sas:0">Sumatif Akhir Semester (SAS)</option>`;
+      sel.innerHTML = opts;
+
+      document.getElementById('bulk-nilai-angka').value = '';
+      document.getElementById('bulk-scope-mode').value = 'empty_only';
+      document.getElementById('bulk-auto-sync').checked = false;
+      document.getElementById('bulk-fill-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('bulk-nilai-angka').focus(), 50);
+    }
+
+    function closeBulkFillModal() {
+      document.getElementById('bulk-fill-modal').classList.add('hidden');
+    }
+
+    async function applyBulkFill(e) {
+      e.preventDefault();
+      const ctx = ensureContextData();
+      const kelas = document.getElementById('select-kelas').value;
+      const targetRaw = document.getElementById('bulk-target-kolom').value || 'harian:0';
+      const [field, idxStr] = targetRaw.split(':');
+      const idx = Number(idxStr) || 0;
+
+      let val = Number(document.getElementById('bulk-nilai-angka').value);
+      if (!Number.isFinite(val)) {
+        return showAlertModal('Nilai Tidak Valid', 'Masukkan angka nilai antara 0 sampai 100.');
+      }
+      val = Math.max(0, Math.min(100, Number(val.toFixed(1))));
+
+      const scope = document.getElementById('bulk-scope-mode').value;
+      const autoSync = Boolean(document.getElementById('bulk-auto-sync').checked);
+      const muridKelas = dataMurid.filter(m => m.kelas === kelas);
+
+      let updatedCount = 0;
+      muridKelas.forEach(m => {
+        const row = getStudentRow(ctx, m.nis);
+        const currentVal = field === 'harian' ? row.harian[idx] : row[field];
+        const isEmpty = currentVal === '' || currentVal === null || currentVal === undefined;
+
+        if (scope === 'all' || isEmpty) {
+          if (field === 'harian') row.harian[idx] = val;
+          else row[field] = val;
+          updatedCount += 1;
+        }
+      });
+
+      saveLocalNilai();
+      renderTabelNilai();
+      closeBulkFillModal();
+
+      if (autoSync) {
+        await simpanRekapNilai();
+      } else {
+        showAlertModal('Nilai Massal Diterapkan', `${val} diterapkan ke ${updatedCount} murid pada ${kelas}.`);
+      }
     }
 
     function tambahKolomHarian() {
@@ -964,9 +1117,10 @@
     }
 
     async function muatNilaiDariServer(showNotif = false) {
-      if (!webAppUrl) return;
+      if (!webAppUrl || isFetchingNilai) return;
+      isFetchingNilai = true;
       const icon = document.getElementById('icon-sync-nilai');
-      icon.classList.add('fa-spin');
+      if (icon) icon.classList.add('fa-spin');
       setSheetsStatus('syncing', 'Memuat...');
       try {
         const kelas = document.getElementById('select-kelas').value;
@@ -985,7 +1139,13 @@
         if (data && data.status === 'success') {
           if (Array.isArray(data.murid) && data.murid.length > 0) {
             const lainKelas = dataMurid.filter(m => m.kelas !== kelas);
-            dataMurid = [...lainKelas, ...data.murid];
+            const normalizedMurid = data.murid.map(m => ({
+              nis: String(m.nis || m.id || '').trim(),
+              nama: String(m.nama || '').trim(),
+              kelas: String(m.kelas || kelas).trim(),
+              jk: String(m.jk || 'Laki-laki').trim()
+            })).filter(m => m.nis && m.nama);
+            dataMurid = [...lainKelas, ...normalizedMurid];
             localStorage.setItem(STORAGE_KEY_MURID, JSON.stringify(dataMurid));
           }
 
@@ -1001,7 +1161,9 @@
           if (Array.isArray(data.records) && data.records.length > 0) {
             if (data.jumlahNH && data.jumlahNH > ctx.jumlahNH) ctx.jumlahNH = data.jumlahNH;
             data.records.forEach(r => {
-              ctx.rows[r.nis] = {
+              const kode = String(r.nis || r.id || '').trim();
+              if (!kode) return;
+              ctx.rows[kode] = {
                 harian: Array.isArray(r.harian) ? r.harian : [],
                 sts: r.sts ?? '',
                 sas: r.sas ?? ''
@@ -1021,7 +1183,8 @@
         setSheetsStatus('offline', 'Mode Lokal');
         if (showNotif) showAlertModal('Mode Lokal', 'Belum dapat mengambil data dari server; menggunakan data lokal.');
       } finally {
-        icon.classList.remove('fa-spin');
+        isFetchingNilai = false;
+        if (icon) icon.classList.remove('fa-spin');
       }
     }
 
