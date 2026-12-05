@@ -856,7 +856,7 @@
             </table>
           </div>
 
-          <!-- Pengaturan Lokasi & Web App (Khusus Admin) -->
+          <!-- Pengaturan Lokasi & Foto Profil Madrasah (Khusus Admin) -->
           <div class="pt-4 border-t border-slate-100 bg-amber-50/50 rounded-2xl p-4 border border-amber-200/80 space-y-3 admin-only">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">Pengaturan Lokasi Sekolah (GPS)</h3>
@@ -884,6 +884,25 @@
               </div>
             </div>
             <p id="location-settings-info" class="text-[11px] text-slate-600"></p>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 admin-only">
+            <label for="input-school-photo-url" class="block text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              URL Foto / Logo Profil Madrasah (Opsional)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="input-school-photo-url" type="url" placeholder="https://drive.google.com/uc?export=view&id=... atau URL gambar"
+                class="flex-grow px-3.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              <button type="button" onclick="saveSchoolPhotoUrl()"
+                class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
+                Terapkan Foto
+              </button>
+              <button type="button" onclick="clearSchoolPhotoUrl()"
+                class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition">
+                Hapus
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">Juga otomatis terbaca jika Google Apps Script mengembalikan <code class="font-mono">schoolPhoto</code> atau <code class="font-mono">logoUrl</code>.</p>
           </div>
 
           <div class="pt-4 border-t border-slate-100 bg-emerald-50/50 rounded-2xl p-4 border border-emerald-200/80 space-y-2 admin-only">
@@ -1187,6 +1206,7 @@
     const STORAGE_KEY_PENDING_QUEUE = 'mi_abas_terpadu_pending_queue_v1';
     const STORAGE_KEY_LOCATION_CFG = 'mi_abas_terpadu_location_cfg_v1';
     const STORAGE_KEY_DIRTY_ROSTER = 'mi_abas_terpadu_dirty_roster_v1';
+    const STORAGE_KEY_SCHOOL_PHOTO = 'mi_abas_terpadu_school_photo_v1';
 
     const DEFAULT_LOCATION_CFG = { lat: -4.7090323, lng: 104.9341425, radiusMeters: 100, wajibLokasi: true };
     const DEFAULT_GURU = [
@@ -1200,6 +1220,7 @@
 
     let currentUser = null, dataGuru = [], dataMurid = [], dataAbsensi = [], pendingQueue = [];
     let hasDirtyRoster = false;
+    let schoolPhotoUrl = '';
     let webAppUrl = DEFAULT_WEBAPP_URL, isSyncing = false, modePresensi = 'MASUK', activeDataSubTab = 'GURU';
     let html5QrCode = null, isScanning = false, lastScannedCode = '', lastScannedTime = 0, currentModalCard = null;
     let locationCfg = { ...DEFAULT_LOCATION_CFG }, gpsWatchId = null;
@@ -1209,6 +1230,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('footer-year').textContent = new Date().getFullYear();
       loadFromStorage();
+      applySchoolPhoto(schoolPhotoUrl);
       restoreUserSession();
       document.getElementById('filter-tanggal').value = getTodayDateString();
       updateBatasInfoBadges();
@@ -1233,6 +1255,67 @@
         renderDashboardStats();
       });
     });
+
+    function normalizeGoogleDriveImageUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=view&id=${driveMatch[1]}`;
+      }
+      return raw;
+    }
+
+    function applySchoolPhoto(url) {
+      const cleanUrl = normalizeGoogleDriveImageUrl(url);
+      schoolPhotoUrl = cleanUrl;
+      const photoInput = document.getElementById('input-school-photo-url');
+      if (photoInput) photoInput.value = cleanUrl;
+
+      const pairs = [
+        { imgId: 'login-school-photo', iconId: 'login-school-icon' },
+        { imgId: 'header-school-photo', iconId: 'header-school-icon' },
+        { imgId: 'dash-school-photo', iconId: 'dash-school-icon' }
+      ];
+
+      pairs.forEach(({ imgId, iconId }) => {
+        const img = document.getElementById(imgId);
+        const icon = document.getElementById(iconId);
+        if (!img || !icon) return;
+
+        if (!cleanUrl) {
+          img.removeAttribute('src');
+          img.classList.add('hidden');
+          icon.classList.remove('hidden');
+          return;
+        }
+
+        img.onload = () => {
+          img.classList.remove('hidden');
+          icon.classList.add('hidden');
+        };
+        img.onerror = () => {
+          img.classList.add('hidden');
+          icon.classList.remove('hidden');
+        };
+        img.src = cleanUrl;
+      });
+    }
+
+    function saveSchoolPhotoUrl() {
+      if (!isCurrentUserAdmin()) return showAlertModal('Akses Dibatasi', 'Hanya Admin yang dapat mengubah foto profil madrasah.');
+      const val = (document.getElementById('input-school-photo-url').value || '').trim();
+      localStorage.setItem(STORAGE_KEY_SCHOOL_PHOTO, val);
+      applySchoolPhoto(val);
+      showAlertModal('Foto Diperbarui', val ? 'Foto profil madrasah telah diterapkan.' : 'Foto profil madrasah dikosongkan.');
+    }
+
+    function clearSchoolPhotoUrl() {
+      if (!isCurrentUserAdmin()) return showAlertModal('Akses Dibatasi', 'Hanya Admin yang dapat menghapus foto profil madrasah.');
+      localStorage.removeItem(STORAGE_KEY_SCHOOL_PHOTO);
+      applySchoolPhoto('');
+      showAlertModal('Foto Dihapus', 'Kembali menggunakan ikon bawaan madrasah.');
+    }
 
     function markRosterDirty() {
       hasDirtyRoster = true;
@@ -1476,6 +1559,7 @@
       try { dataAbsensi = JSON.parse(localStorage.getItem(STORAGE_KEY_ABSEN)) || []; } catch { dataAbsensi = []; }
       try { pendingQueue = JSON.parse(localStorage.getItem(STORAGE_KEY_PENDING_QUEUE)) || []; } catch { pendingQueue = []; }
       hasDirtyRoster = localStorage.getItem(STORAGE_KEY_DIRTY_ROSTER) === '1';
+      schoolPhotoUrl = (localStorage.getItem(STORAGE_KEY_SCHOOL_PHOTO) || '').trim();
       document.getElementById('batas-jam-guru').value = localStorage.getItem(STORAGE_KEY_BATAS_GURU) || '07:00';
       document.getElementById('batas-jam-murid').value = localStorage.getItem(STORAGE_KEY_BATAS_MURID) || '07:15';
       webAppUrl = (localStorage.getItem(STORAGE_KEY_WEBAPP_URL) || DEFAULT_WEBAPP_URL).trim();
@@ -1708,6 +1792,14 @@
         const res = await fetch(url.toString(), { cache: 'no-store' });
         const data = await res.json();
         if (data && data.status === 'success') {
+          const remotePhoto = data.schoolPhoto || data.logoUrl || data.fotoProfil || '';
+          if (remotePhoto) {
+            localStorage.setItem(STORAGE_KEY_SCHOOL_PHOTO, String(remotePhoto).trim());
+            applySchoolPhoto(String(remotePhoto).trim());
+          } else if (schoolPhotoUrl) {
+            applySchoolPhoto(schoolPhotoUrl);
+          }
+
           const hasPendingRoster = pendingQueue.some(item => item.payload && item.payload.action === 'sync_roster');
           if (!hasDirtyRoster && !hasPendingRoster) {
             if (Array.isArray(data.guru)) {
@@ -1936,6 +2028,28 @@
       }
     }
 
+    async function runQrCamera(cameraId) {
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('reader');
+      }
+      await html5QrCode.start(
+        cameraId,
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (txt) => {
+          const now = Date.now();
+          if (txt === lastScannedCode && now - lastScannedTime < 2500) return;
+          lastScannedCode = txt;
+          lastScannedTime = now;
+          prosesPresensiTerpadu(txt.trim());
+        },
+        () => {}
+      );
+      isScanning = true;
+      document.getElementById('btn-start-cam').classList.add('hidden');
+      document.getElementById('btn-stop-cam').classList.remove('hidden');
+      document.getElementById('camera-status-text').textContent = 'Kamera aktif';
+    }
+
     async function startScanner() {
       if (isScanning) return;
       try {
@@ -1946,18 +2060,23 @@
         const back = cams.find(c => /back|belakang|rear|environment/i.test(c.label)) || cams[0];
         sel.value = back.id;
         if (cams.length > 1) sel.classList.remove('hidden');
+
+        sel.onchange = async () => {
+          if (!isScanning || !html5QrCode || !sel.value) return;
+          const prevCam = back.id;
+          document.getElementById('camera-status-text').textContent = 'Mengganti kamera...';
+          try {
+            await html5QrCode.stop();
+            isScanning = false;
+            await runQrCamera(sel.value);
+          } catch {
+            showAlertModal('Gagal Ganti Kamera', 'Tidak dapat beralih ke kamera yang dipilih.');
+            try { await runQrCamera(prevCam); } catch {}
+          }
+        };
+
         document.getElementById('camera-placeholder').classList.add('hidden');
-        html5QrCode = new Html5Qrcode('reader');
-        await html5QrCode.start(back.id, { fps: 10, qrbox: { width: 220, height: 220 } }, (txt) => {
-          const now = Date.now();
-          if (txt === lastScannedCode && now - lastScannedTime < 2500) return;
-          lastScannedCode = txt; lastScannedTime = now;
-          prosesPresensiTerpadu(txt.trim());
-        }, () => {});
-        isScanning = true;
-        document.getElementById('btn-start-cam').classList.add('hidden');
-        document.getElementById('btn-stop-cam').classList.remove('hidden');
-        document.getElementById('camera-status-text').textContent = 'Kamera aktif';
+        await runQrCamera(back.id);
       } catch {
         showAlertModal('Akses Kamera Gagal', 'Izinkan akses kamera pada browser atau gunakan input manual.');
       }
@@ -2855,14 +2974,24 @@
         </tr>`).join('');
     }
 
-    function hapusCatatanAbsen(id) {
+    async function hapusCatatanAbsen(id) {
       if (!isCurrentUserAdmin()) return;
-      showConfirmModal('Hapus Catatan?', 'Hapus catatan presensi ini?', () => {
+      const target = dataAbsensi.find(r => r.id === id);
+      showConfirmModal('Hapus Catatan?', 'Hapus catatan presensi ini secara lokal dan di Google Sheets?', async () => {
         dataAbsensi = dataAbsensi.filter(r => r.id !== id);
         localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi));
         renderRecentScans();
         renderTabelRekap();
         renderDashboardStats();
+        if (target) {
+          await postToGoogleSheets({
+            action: 'delete_absen',
+            tanggal: target.tanggal,
+            kategori: target.kategori,
+            id: target.kodeId,
+            kelas: target.kategori === 'MURID' ? target.infoTambahan : ''
+          });
+        }
       });
     }
 
@@ -2881,7 +3010,7 @@
     function exportBackupJSON() {
       if (!isCurrentUserAdmin()) return;
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ dataGuru, dataMurid, dataAbsensi, locationCfg }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ dataGuru, dataMurid, dataAbsensi, locationCfg, schoolPhotoUrl }, null, 2)], { type: 'application/json' }));
       a.download = `Backup_Presensi_${getTodayDateString()}.json`;
       a.click();
     }
@@ -2897,6 +3026,10 @@
           if (Array.isArray(p.dataGuru)) { dataGuru = p.dataGuru; }
           if (Array.isArray(p.dataMurid)) { dataMurid = p.dataMurid; }
           if (Array.isArray(p.dataAbsensi)) { dataAbsensi = p.dataAbsensi; localStorage.setItem(STORAGE_KEY_ABSEN, JSON.stringify(dataAbsensi)); }
+          if (typeof p.schoolPhotoUrl === 'string') {
+            localStorage.setItem(STORAGE_KEY_SCHOOL_PHOTO, p.schoolPhotoUrl.trim());
+            applySchoolPhoto(p.schoolPhotoUrl.trim());
+          }
           persistGuruMuridLocal();
           markRosterDirty();
           refreshAllUI();
