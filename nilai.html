@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rekap Nilai Kelas 1–6 — MIS Abu Bakar Ash-Shiddiq</title>
+  <title>Rekap Nilai &amp; Ledger Kelas 1–6 — MIS Abu Bakar Ash-Shiddiq</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -128,7 +128,7 @@
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Dashboard Rekap Nilai Kelas 1–6</h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Dashboard Rekap Nilai &amp; Ledger Kelas 1–6</h1>
             <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-400 text-emerald-950">MI-ABAS</span>
           </div>
           <p class="text-xs text-emerald-100/90 mt-0.5">MIS Abu Bakar Ash-Shiddiq • Papan Rejo, Kec. Abung Timur, Kab. Lampung Utara</p>
@@ -154,15 +154,21 @@
     </div>
   </header>
 
-  <!-- BAR STATUS SINKRONISASI -->
+  <!-- BAR NAVIGASI MODE & STATUS SINKRONISASI -->
   <nav class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30 shadow-xs no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold flex items-center gap-1.5">
+        <button id="tab-btn-input" type="button" onclick="switchModeView('input')"
+          class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white font-bold transition flex items-center gap-1.5 shadow-2xs">
           <i class="fa-solid fa-table-list"></i>
-          <span>Input &amp; Rekap Nilai Mapel</span>
-        </span>
-        <span id="active-context-badge" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-bold">
+          <span>Input Nilai Mapel</span>
+        </button>
+        <button id="tab-btn-ledger" type="button" onclick="switchModeView('ledger')"
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-ranking-star"></i>
+          <span>Ledger Lintas Mapel &amp; Peringkat</span>
+        </button>
+        <span id="active-context-badge" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-bold">
           Kelas 1 • Al-Qur'an Hadis • Ganjil 2026/2027
         </span>
       </div>
@@ -174,7 +180,7 @@
           <span class="font-medium text-slate-500">Sheets:</span>
           <span id="sheets-status-text" class="font-bold text-slate-800">Siap</span>
         </div>
-        <button type="button" onclick="muatNilaiDariServer(true)"
+        <button type="button" onclick="sinkronisasiModeAktif(true)"
           class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold transition flex items-center gap-1.5">
           <i id="icon-sync-nilai" class="fa-solid fa-rotate"></i>
           <span>Muat dari Sheets</span>
@@ -191,9 +197,9 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div>
           <h2 class="font-extrabold text-slate-900 text-base">Pengaturan Kelas &amp; Komponen Penilaian</h2>
-          <p class="text-xs text-slate-500">Daftar murid dan nilai otomatis dimuat dari server saat halaman dibuka atau kelas diganti.</p>
+          <p class="text-xs text-slate-500">Daftar murid dan nilai otomatis dimuat dari Spreadsheet terpisah per kelas.</p>
         </div>
-        <button type="button" onclick="togglePengaturanBobot()"
+        <button id="btn-toggle-bobot" type="button" onclick="togglePengaturanBobot()"
           class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
           <i class="fa-solid fa-sliders"></i>
           <span>Atur Bobot, KKTP &amp; Predikat</span>
@@ -214,7 +220,7 @@
           </select>
         </div>
 
-        <div>
+        <div id="wrap-select-mapel">
           <label for="select-mapel" class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
           <select id="select-mapel" onchange="onFilterChanged(true)"
             class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
@@ -244,7 +250,7 @@
 
         <div>
           <label for="search-murid-nilai" class="block text-xs font-bold text-slate-600 mb-1">Cari Murid</label>
-          <input id="search-murid-nilai" type="text" onkeyup="renderTabelNilai()" placeholder="Nama atau NIS/NISN..."
+          <input id="search-murid-nilai" type="text" onkeyup="renderModeAktif()" placeholder="Nama atau NIS/NISN..."
             class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
       </div>
@@ -320,84 +326,124 @@
       </div>
     </section>
 
-    <!-- RINGKASAN STATISTIK NILAI KELAS -->
-    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-      <div class="surface-card p-4 rounded-2xl border-l-4 border-l-slate-700">
-        <div class="text-xs font-semibold text-slate-500">Jumlah Murid</div>
-        <div id="stat-nilai-murid" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0</div>
-      </div>
-      <div class="surface-card p-4 rounded-2xl border-l-4 border-l-emerald-600">
-        <div class="text-xs font-semibold text-emerald-700">Rata-rata Kelas</div>
-        <div id="stat-nilai-rata" class="text-2xl font-extrabold font-mono text-emerald-700 mt-1">0.0</div>
-      </div>
-      <div class="surface-card p-4 rounded-2xl border-l-4 border-l-sky-600">
-        <div class="text-xs font-semibold text-sky-700">Nilai Tertinggi</div>
-        <div id="stat-nilai-max" class="text-2xl font-extrabold font-mono text-sky-700 mt-1">0.0</div>
-      </div>
-      <div class="surface-card p-4 rounded-2xl border-l-4 border-l-amber-500">
-        <div class="text-xs font-semibold text-amber-700">Nilai Terendah</div>
-        <div id="stat-nilai-min" class="text-2xl font-extrabold font-mono text-amber-600 mt-1">0.0</div>
-      </div>
-      <div class="col-span-2 lg:col-span-1 surface-card p-4 rounded-2xl border-l-4 border-l-teal-600">
-        <div class="text-xs font-semibold text-teal-700">Tuntas KKTP</div>
-        <div id="stat-nilai-tuntas" class="text-2xl font-extrabold font-mono text-teal-700 mt-1">0 / 0</div>
-      </div>
-    </section>
+    <!-- VIEW 1: INPUT & REKAP NILAI PER MAPEL -->
+    <div id="view-input-nilai" class="space-y-6">
+      <!-- RINGKASAN STATISTIK NILAI KELAS -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="surface-card p-4 rounded-2xl border-l-4 border-l-slate-700">
+          <div class="text-xs font-semibold text-slate-500">Jumlah Murid</div>
+          <div id="stat-nilai-murid" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0</div>
+        </div>
+        <div class="surface-card p-4 rounded-2xl border-l-4 border-l-emerald-600">
+          <div class="text-xs font-semibold text-emerald-700">Rata-rata Kelas</div>
+          <div id="stat-nilai-rata" class="text-2xl font-extrabold font-mono text-emerald-700 mt-1">0.0</div>
+        </div>
+        <div class="surface-card p-4 rounded-2xl border-l-4 border-l-sky-600">
+          <div class="text-xs font-semibold text-sky-700">Nilai Tertinggi</div>
+          <div id="stat-nilai-max" class="text-2xl font-extrabold font-mono text-sky-700 mt-1">0.0</div>
+        </div>
+        <div class="surface-card p-4 rounded-2xl border-l-4 border-l-amber-500">
+          <div class="text-xs font-semibold text-amber-700">Nilai Terendah</div>
+          <div id="stat-nilai-min" class="text-2xl font-extrabold font-mono text-amber-600 mt-1">0.0</div>
+        </div>
+        <div class="col-span-2 lg:col-span-1 surface-card p-4 rounded-2xl border-l-4 border-l-teal-600">
+          <div class="text-xs font-semibold text-teal-700">Tuntas KKTP</div>
+          <div id="stat-nilai-tuntas" class="text-2xl font-extrabold font-mono text-teal-700 mt-1">0 / 0</div>
+        </div>
+      </section>
 
-    <!-- TABEL INPUT & REKAP NILAI DINAMIS -->
-    <section class="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 no-print">
-        <div>
-          <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Daftar Nilai Murid</h3>
-          <p class="text-xs text-slate-500">Gunakan <strong>Isi Massal</strong> untuk mengisi satu kolom sekaligus atau <strong>+ Tambah Kolom Harian</strong>.</p>
+      <!-- TABEL INPUT & REKAP NILAI DINAMIS -->
+      <section class="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 no-print">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Daftar Nilai Murid</h3>
+            <p class="text-xs text-slate-500">Gunakan <strong>Isi Massal</strong> untuk mengisi satu kolom sekaligus atau <strong>+ Tambah Kolom Harian</strong>.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openBulkFillModal()"
+              class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-fill-drip"></i>
+              <span>Isi Massal</span>
+            </button>
+            <button type="button" onclick="tambahKolomHarian()"
+              class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-emerald-950 font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah Kolom Harian</span>
+            </button>
+            <button type="button" onclick="hapusKolomHarianTerakhir()"
+              class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-minus"></i>
+              <span>Kurangi NH</span>
+            </button>
+            <button type="button" onclick="exportNilaiCSV()"
+              class="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Ekspor CSV</span>
+            </button>
+            <button type="button" onclick="window.print()"
+              class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i>
+              <span>Cetak</span>
+            </button>
+            <button id="btn-simpan-nilai" type="button" onclick="simpanRekapNilai()"
+              class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Simpan ke Spreadsheet Kelas</span>
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openBulkFillModal()"
-            class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
-            <i class="fa-solid fa-fill-drip"></i>
-            <span>Isi Massal</span>
-          </button>
-          <button type="button" onclick="tambahKolomHarian()"
-            class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-emerald-950 font-extrabold text-xs rounded-xl shadow-2xs transition flex items-center gap-1.5">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah Kolom Harian</span>
-          </button>
-          <button type="button" onclick="hapusKolomHarianTerakhir()"
-            class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
-            <i class="fa-solid fa-minus"></i>
-            <span>Kurangi NH</span>
-          </button>
-          <button type="button" onclick="exportNilaiCSV()"
-            class="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
-            <i class="fa-solid fa-file-csv"></i>
-            <span>Ekspor CSV</span>
-          </button>
-          <button type="button" onclick="window.print()"
-            class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
-            <i class="fa-solid fa-print"></i>
-            <span>Cetak</span>
-          </button>
-          <button id="btn-simpan-nilai" type="button" onclick="simpanRekapNilai()"
-            class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <span>Simpan ke Spreadsheet Kelas</span>
-          </button>
+        <div class="overflow-x-auto rounded-2xl border border-slate-200/90">
+          <table class="w-full text-left border-collapse">
+            <thead id="thead-nilai"></thead>
+            <tbody id="tbody-nilai" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
         </div>
-      </div>
 
-      <div class="overflow-x-auto rounded-2xl border border-slate-200/90">
-        <table class="w-full text-left border-collapse">
-          <thead id="thead-nilai"></thead>
-          <tbody id="tbody-nilai" class="divide-y divide-slate-100 text-sm"></tbody>
-        </table>
-      </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+          <span>* Kolom NH yang dikosongkan tidak dihitung sebagai pembagi rata-rata harian.</span>
+          <span id="last-saved-nilai-info">Perubahan otomatis tersimpan di penyimpanan lokal browser.</span>
+        </div>
+      </section>
+    </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
-        <span>* Kolom NH yang dikosongkan tidak dihitung sebagai pembagi rata-rata harian.</span>
-        <span id="last-saved-nilai-info">Perubahan otomatis tersimpan di penyimpanan lokal browser.</span>
-      </div>
-    </section>
+    <!-- VIEW 2: LEDGER LINTAS MATA PELAJARAN & PERINGKAT KELAS -->
+    <div id="view-ledger-nilai" class="hidden space-y-6">
+      <section class="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 no-print">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Ledger Nilai Lintas Mata Pelajaran</h3>
+            <p id="ledger-subtitle" class="text-xs text-slate-500">Rekap gabungan nilai akhir seluruh mata pelajaran yang sudah tersimpan di Google Sheets.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="muatLedgerDariServer(true)"
+              class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <span>Segarkan Ledger</span>
+            </button>
+            <button type="button" onclick="exportLedgerCSV()"
+              class="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Ekspor Ledger CSV</span>
+            </button>
+            <button type="button" onclick="window.print()"
+              class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i>
+              <span>Cetak Ledger</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200/90">
+          <table class="w-full text-left border-collapse">
+            <thead id="thead-ledger"></thead>
+            <tbody id="tbody-ledger" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <!-- FOOTER -->
@@ -508,6 +554,8 @@
     let storeNilai = {};
     let pendingNilaiQueue = [];
     let isFetchingNilai = false;
+    let activeMode = 'input'; // 'input' | 'ledger'
+    let ledgerState = { kelas: 'Kelas 1', semester: 'Ganjil 2026/2027', daftarMapel: [], records: [] };
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('footer-year').textContent = new Date().getFullYear();
@@ -517,7 +565,7 @@
       updateQueueBadge();
       window.addEventListener('online', () => {
         flushNilaiQueue();
-        if (currentUser && webAppUrl) muatNilaiDariServer(false);
+        if (currentUser && webAppUrl) sinkronisasiModeAktif(false);
       });
     });
 
@@ -546,9 +594,53 @@
         overlay.classList.add('hidden');
         label.textContent = `${currentUser.nama || currentUser.username} (${currentUser.role || 'Guru'})`;
         if (autoSyncIfLoggedIn && webAppUrl && navigator.onLine) {
-          muatNilaiDariServer(false);
+          sinkronisasiModeAktif(false);
         }
       }
+    }
+
+    function switchModeView(mode) {
+      activeMode = mode === 'ledger' ? 'ledger' : 'input';
+      const btnInput = document.getElementById('tab-btn-input');
+      const btnLedger = document.getElementById('tab-btn-ledger');
+      const viewInput = document.getElementById('view-input-nilai');
+      const viewLedger = document.getElementById('view-ledger-nilai');
+      const wrapMapel = document.getElementById('wrap-select-mapel');
+      const btnBobot = document.getElementById('btn-toggle-bobot');
+
+      if (activeMode === 'ledger') {
+        btnLedger.className = 'px-3.5 py-2 rounded-xl bg-emerald-700 text-white font-bold transition flex items-center gap-1.5 shadow-2xs';
+        btnInput.className = 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition flex items-center gap-1.5';
+        viewInput.classList.add('hidden');
+        viewLedger.classList.remove('hidden');
+        wrapMapel.classList.add('opacity-50', 'pointer-events-none');
+        btnBobot.classList.add('hidden');
+        document.getElementById('panel-bobot').classList.add('hidden');
+        updateContextBadge();
+        renderTabelLedger();
+        if (currentUser && webAppUrl && navigator.onLine) {
+          muatLedgerDariServer(false);
+        }
+      } else {
+        btnInput.className = 'px-3.5 py-2 rounded-xl bg-emerald-700 text-white font-bold transition flex items-center gap-1.5 shadow-2xs';
+        btnLedger.className = 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition flex items-center gap-1.5';
+        viewLedger.classList.add('hidden');
+        viewInput.classList.remove('hidden');
+        wrapMapel.classList.remove('opacity-50', 'pointer-events-none');
+        btnBobot.classList.remove('hidden');
+        updateContextBadge();
+        renderTabelNilai();
+      }
+    }
+
+    function renderModeAktif() {
+      if (activeMode === 'ledger') renderTabelLedger();
+      else renderTabelNilai();
+    }
+
+    function sinkronisasiModeAktif(showNotif = false) {
+      if (activeMode === 'ledger') return muatLedgerDariServer(showNotif);
+      return muatNilaiDariServer(showNotif);
     }
 
     async function handleLoginSubmit(e) {
@@ -632,11 +724,17 @@
       el.innerHTML = `Skala aktif: <strong>A</strong> (&ge; ${cfg.minA}) • <strong>B</strong> (${cfg.minB}–${Math.max(cfg.minB, cfg.minA - 1)}) • <strong>C</strong> (${cfg.minC}–${Math.max(cfg.minC, cfg.minB - 1)}) • <strong>D</strong> (&lt; ${cfg.minC}).`;
     }
 
-    function onFilterChanged(shouldAutoSync = false) {
+    function updateContextBadge() {
       const kelas = document.getElementById('select-kelas').value;
       const mapel = document.getElementById('select-mapel').value;
       const semester = document.getElementById('select-semester').value;
-      document.getElementById('active-context-badge').textContent = `${kelas} • ${mapel} • ${semester}`;
+      document.getElementById('active-context-badge').textContent = activeMode === 'ledger'
+        ? `Ledger ${kelas} • Semua Mapel • ${semester}`
+        : `${kelas} • ${mapel} • ${semester}`;
+    }
+
+    function onFilterChanged(shouldAutoSync = false) {
+      updateContextBadge();
 
       const ctx = ensureContextData();
       document.getElementById('bobot-harian').value = ctx.bobot.harian;
@@ -650,10 +748,10 @@
       document.getElementById('predikat-format-label').value = ctx.predikatConfig.formatLabel || 'huruf';
 
       updatePredikatPreviewText(ctx);
-      renderTabelNilai();
+      renderModeAktif();
 
       if (shouldAutoSync && currentUser && webAppUrl && navigator.onLine) {
-        muatNilaiDariServer(false);
+        sinkronisasiModeAktif(false);
       }
     }
 
@@ -1003,6 +1101,132 @@
       document.getElementById('stat-nilai-tuntas').textContent = `${tuntasCount} / ${muridKelas.length}`;
     }
 
+    /* =====================================================================
+       LEDGER LINTAS MATA PELAJARAN & PERINGKAT
+       ===================================================================== */
+    function renderTabelLedger() {
+      const kelas = document.getElementById('select-kelas').value;
+      const semester = document.getElementById('select-semester').value;
+      const query = (document.getElementById('search-murid-nilai').value || '').toLowerCase();
+
+      document.getElementById('ledger-subtitle').textContent =
+        `Rekap gabungan nilai akhir seluruh mata pelajaran • ${kelas} (${semester})`;
+
+      const mapelCols = ledgerState.daftarMapel || [];
+      const rows = (ledgerState.records || []).filter(r =>
+        String(r.nama || '').toLowerCase().includes(query) ||
+        String(r.nis || '').toLowerCase().includes(query)
+      );
+
+      const mapelTh = mapelCols.map(mp =>
+        `<th class="py-3 px-2.5 text-center min-w-[90px] bg-amber-50/70 text-amber-950">${escapeHTML(mp)}</th>`
+      ).join('');
+
+      document.getElementById('thead-ledger').innerHTML = `
+        <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600 bg-slate-50">
+          <th class="py-3 px-3 w-10">No</th>
+          <th class="py-3 px-3 min-w-[200px]">Nama Murid &amp; NISN</th>
+          ${mapelTh}
+          <th class="py-3 px-3 text-center bg-slate-100">Total</th>
+          <th class="py-3 px-3 text-center bg-emerald-50 text-emerald-950">Rata-rata</th>
+          <th class="py-3 px-3 text-center bg-amber-100/70 text-amber-950">Peringkat</th>
+        </tr>`;
+
+      const tbody = document.getElementById('tbody-ledger');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="${5 + mapelCols.length}" class="py-10 text-center text-xs text-slate-400">Belum ada data ledger tersimpan untuk ${escapeHTML(kelas)} (${escapeHTML(semester)}). Klik <strong>Segarkan Ledger</strong> untuk memuat dari Spreadsheet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const nilaiTds = mapelCols.map(mp => {
+          const val = r.nilaiMapel && r.nilaiMapel[mp] !== undefined ? r.nilaiMapel[mp] : '-';
+          return `<td class="py-2.5 px-2.5 text-center font-mono text-xs font-bold text-slate-700">${val}</td>`;
+        }).join('');
+
+        const rankBadge = (r.peringkat && r.peringkat !== '-')
+          ? `<span class="px-2.5 py-0.5 rounded-full ${r.peringkat <= 3 ? 'bg-amber-400 text-emerald-950' : 'bg-slate-100 text-slate-700'} text-xs font-extrabold">#${r.peringkat}</span>`
+          : '<span class="text-xs text-slate-400">-</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(r.nama)}</div>
+              <div class="text-[11px] font-mono text-slate-500">${escapeHTML(r.nis)}</div>
+            </td>
+            ${nilaiTds}
+            <td class="py-2.5 px-3 text-center font-mono text-xs font-bold text-slate-800 bg-slate-50/80">${r.totalNilai ?? 0}</td>
+            <td class="py-2.5 px-3 text-center font-mono text-sm font-extrabold text-emerald-900 bg-emerald-50/50">${r.rataRata ?? 0}</td>
+            <td class="py-2.5 px-3 text-center">${rankBadge}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function muatLedgerDariServer(showNotif = false) {
+      if (!webAppUrl || isFetchingNilai) return;
+      isFetchingNilai = true;
+      const icon = document.getElementById('icon-sync-nilai');
+      if (icon) icon.classList.add('fa-spin');
+      setSheetsStatus('syncing', 'Memuat Ledger...');
+      try {
+        const kelas = document.getElementById('select-kelas').value;
+        const semester = document.getElementById('select-semester').value;
+        const url = new URL(webAppUrl);
+        url.searchParams.set('action', 'get_ledger');
+        url.searchParams.set('kelas', kelas);
+        url.searchParams.set('semester', semester);
+        url.searchParams.set('_t', String(Date.now()));
+
+        const res = await fetch(url.toString(), { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          ledgerState = {
+            kelas: data.kelas || kelas,
+            semester: data.semester || semester,
+            daftarMapel: Array.isArray(data.daftarMapel) ? data.daftarMapel : [],
+            records: Array.isArray(data.records) ? data.records : []
+          };
+          renderTabelLedger();
+          setSheetsStatus('connected', 'Terhubung');
+          if (showNotif) showAlertModal('Ledger Diperbarui', `Data ledger ${kelas} berhasil dimuat dari Spreadsheet.`);
+        } else {
+          throw new Error((data && data.message) || 'Gagal memuat ledger.');
+        }
+      } catch (err) {
+        setSheetsStatus('offline', 'Gagal Muat');
+        if (showNotif) showAlertModal('Gagal Memuat Ledger', err.message || 'Periksa koneksi internet Anda.');
+      } finally {
+        isFetchingNilai = false;
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    function exportLedgerCSV() {
+      const mapelCols = ledgerState.daftarMapel || [];
+      const rows = ledgerState.records || [];
+      if (!rows.length) return showAlertModal('Kosong', 'Belum ada data ledger untuk diekspor.');
+
+      const headers = ['No', 'NISN', 'Nama Murid', ...mapelCols, 'Total Nilai', 'Rata-rata', 'Peringkat'];
+      const lines = [
+        headers.join(';'),
+        ...rows.map((r, i) => [
+          i + 1,
+          r.nis,
+          `"${r.nama}"`,
+          ...mapelCols.map(mp => (r.nilaiMapel && r.nilaiMapel[mp] !== undefined ? r.nilaiMapel[mp] : '')),
+          r.totalNilai ?? 0,
+          r.rataRata ?? 0,
+          r.peringkat ?? '-'
+        ].join(';'))
+      ];
+      const csv = '\uFEFF' + lines.join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Ledger_Nilai_${ledgerState.kelas.replace(/\s+/g, '_')}.csv`;
+      a.click();
+    }
+
     function saveLocalNilai() {
       localStorage.setItem(STORAGE_KEY_NILAI_DATA, JSON.stringify(storeNilai));
       document.getElementById('last-saved-nilai-info').textContent =
@@ -1073,20 +1297,24 @@
       }
 
       try {
-        await fetch(webAppUrl, {
+        const res = await fetch(webAppUrl, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        setSheetsStatus('connected', 'Terkirim');
-        showAlertModal('Berhasil Disimpan', `Rekap nilai ${payload.mapel} (${payload.kelas}) berhasil dikirim ke Google Sheets kelas.`);
-      } catch {
+        const result = await res.json();
+        if (result && result.status === 'success') {
+          setSheetsStatus('connected', 'Tersimpan');
+          showAlertModal('Berhasil Disimpan', result.message || `Rekap nilai ${payload.mapel} (${payload.kelas}) berhasil disimpan ke Google Sheets.`);
+        } else {
+          throw new Error((result && result.message) || 'Gagal menyimpan nilai ke server.');
+        }
+      } catch (err) {
         pendingNilaiQueue.push(payload);
         localStorage.setItem(STORAGE_KEY_NILAI_QUEUE, JSON.stringify(pendingNilaiQueue));
         updateQueueBadge();
         setSheetsStatus('offline', 'Antrean Lokal');
-        showAlertModal('Masuk Antrean', 'Gagal mengirim langsung. Data disimpan di antrean lokal.');
+        showAlertModal('Masuk Antrean', `${err.message || 'Gagal mengirim langsung.'} Data disimpan di antrean lokal.`);
       } finally {
         btn.disabled = false;
       }
@@ -1097,12 +1325,13 @@
       const remaining = [];
       for (const item of pendingNilaiQueue) {
         try {
-          await fetch(webAppUrl, {
+          const res = await fetch(webAppUrl, {
             method: 'POST',
-            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(item)
           });
+          const data = await res.json();
+          if (!data || data.status !== 'success') remaining.push(item);
         } catch { remaining.push(item); }
       }
       pendingNilaiQueue = remaining;
